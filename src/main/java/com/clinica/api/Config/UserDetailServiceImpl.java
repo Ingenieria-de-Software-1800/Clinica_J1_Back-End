@@ -1,0 +1,37 @@
+package com.clinica.api.Config;
+
+import java.util.Collections;
+
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.UsuarioRepository;
+
+import lombok.RequiredArgsConstructor;
+
+
+@Service
+@RequiredArgsConstructor
+public class UserDetailServiceImpl implements UserDetailsService{
+
+    private final UsuarioRepository usuarioRepository;
+
+    @Override
+    public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
+        UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correo)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con correo: " + correo));
+
+        String nombreRol = "ROLE_" + usuario.getRol().getNombrerol().toUpperCase();
+
+        return new User(
+                usuario.getCorreoinstucional(),
+                usuario.getUsuariopassword(),
+                Collections.singletonList(new SimpleGrantedAuthority(nombreRol))
+        );
+    }
+}
