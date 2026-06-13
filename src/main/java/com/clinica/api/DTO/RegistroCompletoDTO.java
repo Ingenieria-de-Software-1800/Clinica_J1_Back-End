@@ -1,0 +1,46 @@
+package com.clinica.api.DTO;
+
+import java.util.UUID;
+
+import org.antlr.v4.runtime.misc.NotNull;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RegistroCompletoDTO {
+    // Datos Comunes de Persona
+    @NotBlank(message = "Primer nombre requerido")
+    private String primerNombre;
+    private String segundoNombre;
+    @NotBlank(message = "Primer apellido requerido")
+    private String primerApellido;
+    private String segundoApellido;
+    @NotBlank(message = "DNI requerido")
+    @Size(min = 13, max = 13, message = "El DNI debe poseer exactamente 13 dígitos")
+    private String dni;
+    private String telefono;
+
+    // Datos de Cuenta de Usuario
+    @NotBlank(message = "Correo institucional requerido")
+    @Email(message = "Debe ser un correo válido")
+    private String correoInstitucional;
+    @NotBlank(message = "La contraseña es obligatoria")
+    private String usuarioPassword;
+
+
+    //@NotNull(message ="El rol es mandatorio")
+    private UUID idRol;
+
+    // Campos condicionales para el Perfil de Estudiante
+    private UUID idCentro;
+    private String noCuenta;
+    private String carrera;
+
+    // Campos condicionales para el Perfil de Empleado (Si aplica asignación externa)
+    private UUID idCargo;
+    
+}

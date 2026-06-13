@@ -10,5 +10,5 @@ import java.util.List;
 
 
 public interface PersonaRepository extends JpaRepository<PersonaModel, UUID>{
-    Optional<PersonaModel> indByDni(String dni);
+    Optional<PersonaModel> FindByDni(String dni);
 }
