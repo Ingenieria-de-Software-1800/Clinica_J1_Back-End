@@ -2,9 +2,6 @@ package com.clinica.api.Models;
 
 import java.util.UUID;
 
-import org.hibernate.annotations.Collate;
-
-import jakarta.annotation.Generated;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

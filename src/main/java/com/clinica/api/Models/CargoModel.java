@@ -2,7 +2,6 @@ package com.clinica.api.Models;
 
 import java.util.UUID;
 
-import jakarta.annotation.Generated;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -27,6 +26,6 @@ public class CargoModel {
     private UUID idcargo;
 
     @Column(name="nombrecargo", length=50, nullable= false)
-    private String nombrecargo;
+    private String nombreCargo;
     
 }
