@@ -27,8 +27,8 @@ public class UsuarioModel {
     @Column(name="idusuario", updatable=false, nullable=false)
     private UUID idusuario;
 
-    @Column(name="correoinstucional", length = 80, unique = true, nullable = false)
-    private String correoinstucional;
+    @Column(name="correoinstitucional", length = 80, unique = true, nullable = false)
+    private String correoInstitucional;
 
 
     @Column(name="usuariopassword", nullable=false,length = 80, unique = true)

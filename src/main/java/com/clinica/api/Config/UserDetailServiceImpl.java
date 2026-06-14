@@ -29,7 +29,7 @@ public class UserDetailServiceImpl implements UserDetailsService{
         String nombreRol = "ROLE_" + usuario.getRol().getNombrerol().toUpperCase();
 
         return new User(
-                usuario.getCorreoinstucional(),
+                usuario.getCorreoInstitucional(),
                 usuario.getUsuariopassword(),
                 Collections.singletonList(new SimpleGrantedAuthority(nombreRol))
         );
