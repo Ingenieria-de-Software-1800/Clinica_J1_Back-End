@@ -5,7 +5,7 @@ import com.clinica.api.Models.UsuarioModel;
 
 public interface UsuarioService {
 
-    UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto);
+    UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto, String rolOperador);
     
 
 }
