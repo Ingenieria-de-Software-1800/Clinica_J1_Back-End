@@ -11,6 +11,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter; // <-- Importación nueva e importante
 
 import lombok.RequiredArgsConstructor;
 
@@ -20,6 +21,9 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 
     private final UserDetailServiceImpl userDetailsService;
+    
+    // 1. INYECTAR EL FILTRO JWT (Cambia el nombre si tu clase se llama distinto)
+    private final JwtAuthenticationFilter jwtAuthFilter; 
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -27,12 +31,20 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configure(http))
             .authorizeHttpRequests(auth -> auth
+                // Dejamos libres solo las rutas estrictamente necesarias para el Login
                 .requestMatchers("/api/auth/**").permitAll() 
-                .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
-                .requestMatchers("/api/usuarios/registro").permitAll()
+                .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")
+                
+                // 2. ELIMINAMOS el permitAll() de registro. Ahora será protegido.
+                // .requestMatchers("/api/usuarios/registro").permitAll() <-- Borrado
+                
+                // Todo lo demás exige token
                 .anyRequest().authenticated()
             )
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)); 
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            
+            // 3. LA LÍNEA MÁGICA: Le decimos a Spring que use tu filtro para leer el token ANTES de validar usuarios
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class); 
 
         http.authenticationProvider(authenticationProvider());
         return http.build();

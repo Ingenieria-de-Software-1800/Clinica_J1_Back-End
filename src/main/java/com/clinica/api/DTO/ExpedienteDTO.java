@@ -10,8 +10,8 @@ import lombok.Data;
 @AllArgsConstructor
 public class ExpedienteDTO {
 
-    @NotBlank(message = "El número de cuenta del estudiante es obligatorio.")
-    private String numeroCuenta;
+    @NotNull(message = "El ID del estudiante es obligatorio.")
+    private UUID idEstudiante;
 
     @NotNull(message = "Debe seleccionar un tipo de sangre válido.")
     private UUID idTipoSangre;

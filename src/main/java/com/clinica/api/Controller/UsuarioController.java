@@ -27,10 +27,15 @@ public class UsuarioController {
             @Valid @RequestBody RegistroCompletoDTO dto, 
             Authentication auth) { 
         
-        String rolOperador = auth.getAuthorities().iterator().next().getAuthority();
-        
+// 1. EL ESCUDO: Si no viene token (auth es null), rebotamos la petición limpiamente
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado: No enviaste el token de la Recepcionista.");
+        }
+
+        // 2. Si pasó el escudo, es 100% seguro leer el rol
+        String rolOperador = auth.getAuthorities().iterator().next().getAuthority(); 
+                
         UsuarioModel nuevoUsuario = usuarioService.RegistrarPerfilCompleto(dto, rolOperador);
-        
         return new ResponseEntity<>(nuevoUsuario, HttpStatus.CREATED);
     }
 }

@@ -28,9 +28,9 @@ public class ExpedienteServiceImpl implements ExpedienteService{
     @Transactional
     public ExpedienteModel registrarExpediente(ExpedienteDTO dto) {
         
-        // 1. Validar que el estudiante exista en la base de datos
-        EstudiantesModel estudiante = estudianteRepository.findByNoCuenta(dto.getNumeroCuenta())
-                .orElseThrow(() -> new EntityNotFoundException("No se encontró ningún estudiante con el número de cuenta proporcionado."));
+// 1. Validar existencia del estudiante directamente por su UUID
+        EstudiantesModel estudiante = estudianteRepository.findById(dto.getIdEstudiante())
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró ningún estudiante con el ID proporcionado."));
 
         // 2. Aplicar regla de negocio: Evitar expedientes duplicados (1:1)
         if (expedienteRepository.existsByEstudianteIdestudiante(estudiante.getIdestudiante())) {
@@ -52,7 +52,7 @@ public class ExpedienteServiceImpl implements ExpedienteService{
 
     @Override
     public ExpedienteModel buscarPorCuenta(String numeroCuenta) {
-        return expedienteRepository.findByEstudianteNumeroCuenta(numeroCuenta)
+        return expedienteRepository.findByEstudianteNoCuenta(numeroCuenta)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró ningún expediente médico asociado a esta cuenta."));
     }
 
@@ -61,7 +61,7 @@ public class ExpedienteServiceImpl implements ExpedienteService{
         
         // Pasamos el "terminoBusqueda" dos veces para que JPA lo aplique al Nombre OR al Apellido
         List<ExpedienteModel> resultados = expedienteRepository
-            .findByEstudiante_Usuario_Persona_PrimernombreContainingIgnoreCaseOrEstudiante_Usuario_Persona_PrimerapellidoContainingIgnoreCase(terminoBusqueda, terminoBusqueda);
+            .findByEstudiante_Persona_PrimerNombreContainingIgnoreCaseOrEstudiante_Persona_PrimerApellidoContainingIgnoreCase(terminoBusqueda, terminoBusqueda);
         
         if (resultados.isEmpty()) {
             throw new EntityNotFoundException("No se encontraron expedientes que coincidan con la búsqueda.");

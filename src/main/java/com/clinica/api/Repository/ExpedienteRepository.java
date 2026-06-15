@@ -13,11 +13,10 @@ import com.clinica.api.Models.ExpedienteModel;
 public interface ExpedienteRepository extends JpaRepository<ExpedienteModel, UUID> {
     
     // Consulta delegada a la relación con Estudiante para buscar por número de cuenta
-    Optional<ExpedienteModel> findByEstudianteNumeroCuenta(String numeroCuenta);
+    Optional<ExpedienteModel> findByEstudianteNoCuenta(String numeroCuenta);
 
 
-    List<ExpedienteModel> findByEstudiante_Usuario_Persona_PrimernombreContainingIgnoreCaseOrEstudiante_Usuario_Persona_PrimerapellidoContainingIgnoreCase(String primernombre, String primerapellido);
-    
+    List<ExpedienteModel> findByEstudiante_Persona_PrimerNombreContainingIgnoreCaseOrEstudiante_Persona_PrimerApellidoContainingIgnoreCase(String primerNombre, String primerApellido);    
     
     // Verificación booleana ultra rápida para evitar duplicados (Regla 1:1)
     boolean existsByEstudianteIdestudiante(UUID idEstudiante);
