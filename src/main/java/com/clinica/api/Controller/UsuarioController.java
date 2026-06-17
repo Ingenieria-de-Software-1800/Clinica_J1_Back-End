@@ -2,6 +2,7 @@ package com.clinica.api.Controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,12 +23,20 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @PostMapping("/registro")
-    public ResponseEntity<UsuarioModel> registrarUsuarioCompleto(@Valid @RequestBody RegistroCompletoDTO dto) {
+    public ResponseEntity<UsuarioModel> registrarUsuarioCompleto(
+            @Valid @RequestBody RegistroCompletoDTO dto, 
+            Authentication auth) { 
         
-        // El controlador delega toda la responsabilidad transaccional y de negocio al Service
-        UsuarioModel nuevoUsuario = usuarioService.RegistrarPerfilCompleto(dto);
-        
-        // Retorna un código HTTP 201 (Created) estándar en APIs REST
+        // El Escudo Defensivo
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado: No enviaste el token.");
+        }
+
+        // Extracción directa del rol
+        String rolOperador = auth.getAuthorities().iterator().next().getAuthority(); 
+                
+        // Procesamiento limpio
+        UsuarioModel nuevoUsuario = usuarioService.RegistrarPerfilCompleto(dto, rolOperador);
         return new ResponseEntity<>(nuevoUsuario, HttpStatus.CREATED);
     }
 }

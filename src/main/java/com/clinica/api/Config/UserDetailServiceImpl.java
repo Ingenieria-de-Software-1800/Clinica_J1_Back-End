@@ -1,7 +1,9 @@
 package com.clinica.api.Config;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,12 +28,23 @@ public class UserDetailServiceImpl implements UserDetailsService{
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con correo: " + correo));
 
-        String nombreRol = "ROLE_" + usuario.getRol().getNombrerol().toUpperCase();
+        //String nombreRol = usuario.getRol().getNombrerol().toUpperCase();
 
-        return new User(
+        /*return new User(
                 usuario.getCorreoInstitucional(),
                 usuario.getUsuariopassword(),
                 Collections.singletonList(new SimpleGrantedAuthority(nombreRol))
+        );*/
+
+
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority(usuario.getRol().getNombrerol()));
+
+        // Esto es lo que Spring Security compara contra el .hasAuthority() del SecurityConfig
+        return new User(
+            usuario.getCorreoInstitucional(),
+            usuario.getUsuariopassword(),
+            authorities
         );
     }
 }
