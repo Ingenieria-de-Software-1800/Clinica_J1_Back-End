@@ -47,11 +47,11 @@ public class UsuarioServiceImpl implements UsuarioService {
         String nombreRolDestino = rolDestino.getNombrerol().toUpperCase();
 
         // 2. VALIDACIÓN DE PERMISOS (Ahora usa el 'rolOperador' que llega por parámetro)
-        if (rolOperador.equals("ROLE_RECEPCIONISTA")) {
+        if (rolOperador.equals("RECEPCIONISTA")) {
             if (!nombreRolDestino.equals("ESTUDIANTES")) {
                 throw new org.springframework.security.access.AccessDeniedException("Operación denegada: El personal de recepción solo puede registrar Estudiantes.");
             }
-        } else if (!rolOperador.equals("ROLE_ADMINISTRADOR")) {
+        } else if (!rolOperador.equals("ADMINISTRADOR")) {
             throw new org.springframework.security.access.AccessDeniedException("Operación denegada: Sus credenciales no poseen permisos de creación.");
         }
 

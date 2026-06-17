@@ -34,6 +34,7 @@ public class SecurityConfig {
                 // Dejamos libres solo las rutas estrictamente necesarias para el Login
                 .requestMatchers("/api/auth/**").permitAll() 
                 .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")
+                .requestMatchers("/api/usuarios/registro").permitAll()
                 
                 // 2. ELIMINAMOS el permitAll() de registro. Ahora será protegido.
                 // .requestMatchers("/api/usuarios/registro").permitAll() <-- Borrado

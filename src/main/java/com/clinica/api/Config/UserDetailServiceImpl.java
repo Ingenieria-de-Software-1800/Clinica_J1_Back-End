@@ -28,7 +28,7 @@ public class UserDetailServiceImpl implements UserDetailsService{
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con correo: " + correo));
 
-        String nombreRol = usuario.getRol().getNombrerol().toUpperCase();
+        //String nombreRol = usuario.getRol().getNombrerol().toUpperCase();
 
         /*return new User(
                 usuario.getCorreoInstitucional(),

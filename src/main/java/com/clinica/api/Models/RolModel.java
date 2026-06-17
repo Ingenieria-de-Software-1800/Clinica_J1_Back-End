@@ -2,6 +2,8 @@ package com.clinica.api.Models;
 
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -12,6 +14,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "roles", schema = "usuarios")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Data // Genera getters, setters, toString, equals y hashCode automáticamente
 @NoArgsConstructor // Genera el constructor vacío requerido por JPA
 @AllArgsConstructor // Genera un constructor con todos los argumentos
