@@ -1,0 +1,30 @@
+name: CI - Java (Maven)
+
+on:
+  push:                                 # Se activa en push a cualquier rama
+  pull_request:                         # Se activa en PR
+    branches: [ main ]                  # Solo cuando el destino es main
+
+jobs:
+  test:                                 # Nombre del trabajo (sin "s" sobrante)
+    runs-on: ubuntu-latest              # ¡Corregido!
+    strategy:
+      matrix:
+        java-version: [17]              # Puedes añadir 21 si quieres
+
+    steps:                              # ¡Indentado correctamente!
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4      # ¡Corregido!
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Ejecutar pruebas
+        run: mvn -B test
+
+      - name: Compilar (package)
+        run: mvn -B package -DskipTests
