@@ -1,0 +1,33 @@
+name: CI -Java(Maven)
+
+on:
+  push:
+  pull_request:
+  branches: [ main ]
+
+jobs:
+  tests:
+    runs-on: ubuntu latests
+    strategy:
+      matrix:
+        java-version: [17]
+
+steps:
+  - name: Obtener Codigo
+    uses: actions/checkout@v4
+
+  - name: Configurar JDK ${{ matrix.java-version }} 
+    uses: actions/set-up-java@v4
+    with:
+      java-version: ${{ matrix.java-version }} 
+      distribution: 'temurin'
+      cache: 'maven'
+
+
+  - name: Ejecutar pruebas
+    run: mvn -B test
+
+
+  - name: Compilar (package)
+    run: mvn -B package -DskipTests
+    
