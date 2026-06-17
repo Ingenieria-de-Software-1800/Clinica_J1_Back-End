@@ -28,3 +28,7 @@ jobs:
 
       - name: Compilar (package)
         run: mvn -B package -DskipTests
+        
+          #Evitar qie se haga conexion con postgres
+      - name: Build with Maven
+        run: mvn -B package -DskipTests --file pom.xml
