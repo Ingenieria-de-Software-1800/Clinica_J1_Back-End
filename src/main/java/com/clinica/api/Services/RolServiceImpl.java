@@ -22,12 +22,12 @@ public class RolServiceImpl implements RolService{
     public List<RolModel> obtenerRolesPermitidos(String rolOperador) {
         List<RolModel> todosLosRoles = rolRepository.findAll();
 
-        if ("ROLE_RECEPCIONISTA".equals(rolOperador)) {
+        if ("RECEPCIONISTA".equals(rolOperador)) {
             return todosLosRoles.stream()
                     .filter(rol -> rol.getNombrerol().equalsIgnoreCase("ESTUDIANTES"))
                     .collect(Collectors.toList());
                     
-        } else if ("ROLE_ADMINISTRADOR".equals(rolOperador)) {
+        } else if ("ADMINISTRADOR".equals(rolOperador)) {
             return todosLosRoles;
         }
 
