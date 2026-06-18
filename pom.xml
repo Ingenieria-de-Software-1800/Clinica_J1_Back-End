@@ -6,8 +6,9 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.14</version>
-        <relativePath/> </parent>
+        <version>3.5.11</version> <!-- CORREGIDO: 3.5.14 no existe; última 3.5.x disponible -->
+        <relativePath/>
+    </parent>
     
     <groupId>com.clinica</groupId>
     <artifactId>api</artifactId>

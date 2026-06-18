@@ -40,13 +40,13 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto, String rolOperador) {
         
-        // 1. BUSCAR EL ROL DESTINO (Esto se queda igual)
+        // 1. BUSCAR EL ROL DESTINO
         RolModel rolDestino = rolRepository.findById(dto.getIdRol())
                 .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe en el sistema."));
 
         String nombreRolDestino = rolDestino.getNombrerol().toUpperCase();
 
-        // 2. VALIDACIÓN DE PERMISOS (Ahora usa el 'rolOperador' que llega por parámetro)
+        // 2. VALIDACIÓN DE PERMISOS
         if (rolOperador.equals("RECEPCIONISTA")) {
             if (!nombreRolDestino.equals("ESTUDIANTES")) {
                 throw new org.springframework.security.access.AccessDeniedException("Operación denegada: El personal de recepción solo puede registrar Estudiantes.");

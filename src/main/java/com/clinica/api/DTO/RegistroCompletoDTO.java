@@ -2,13 +2,15 @@ package com.clinica.api.DTO;
 
 import java.util.UUID;
 
-import org.antlr.v4.runtime.misc.NotNull;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegistroCompletoDTO {

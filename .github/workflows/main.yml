@@ -8,18 +8,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java-version: [17]
 
-    steps:                        
+    steps:
       - name: Obtener código
         uses: actions/checkout@v4
-
-      - name: Configurar JDK ${{ matrix.java-version }}
+        #JAva17
+      - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: ${{ matrix.java-version }}
+          java-version: '17'
           distribution: 'temurin'
           cache: 'maven'
 
@@ -28,7 +25,3 @@ jobs:
 
       - name: Compilar (package)
         run: mvn -B package -DskipTests
-        
-          #Evitar qie se haga conexion con postgres
-      - name: Build with Maven
-        run: mvn -B package -DskipTests --file pom.xml
