@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 
 public class CentroController {
 
-    private CentroService centroService;
+    private final  CentroService centroService;
 
     @GetMapping
     public ResponseEntity<List<CentroModel>> listarCentros() {

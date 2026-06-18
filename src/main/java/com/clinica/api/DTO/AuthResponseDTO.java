@@ -12,3 +12,4 @@ public class AuthResponseDTO {
     private String rol;
 
 }
+//AGREGAR EL NOMBREUSUARIO, 
