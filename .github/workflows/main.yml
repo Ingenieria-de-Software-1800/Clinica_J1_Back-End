@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
-
+        #JAva17
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
