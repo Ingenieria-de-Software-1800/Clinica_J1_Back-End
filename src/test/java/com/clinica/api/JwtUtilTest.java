@@ -26,7 +26,7 @@ class JwtUtilTest {
     void setUp() {
         jwtUtil = new JwtUtil();
         // Inyectamos el secreto a la fuerza para la prueba (simulando el @Value)
-        ReflectionTestUtils.setField(jwtUtil, "secretKeyProperty", "413F4428472B4B6250655368566D5970337336763979244226452948404D6351");
+        ReflectionTestUtils.setField(jwtUtil, "secret", "413F4428472B4B6250655368566D5970337336763979244226452948404D6351");
 
         // Preparamos un usuario de prueba
         RolModel rol = new RolModel();
