@@ -1,9 +1,15 @@
 package com.clinica.api.Services;
 
-import com.clinica.api.DTO.ConsultaDTO;
-import com.clinica.api.DTO.ConsultaDTO2;
+import java.util.List;
+import java.util.UUID;
+
+import com.clinica.api.DTO.HistorialDTO;
+import com.clinica.api.DTO.RegistroConsultaDTO;
+import com.clinica.api.Models.ConsultaModel;
 
 public interface  ConsultaService {
 
-    ConsultaDTO2 registrarConsulta(ConsultaDTO dto);
+    ConsultaModel registrarConsulta(RegistroConsultaDTO dto);
+
+    List<HistorialDTO> obtenerHistorialPorExpediente(UUID idExpediente);
 }
