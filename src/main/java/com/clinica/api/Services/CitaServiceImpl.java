@@ -40,7 +40,7 @@ public class  CitaServiceImpl implements CitaService {
                 .findById(dto.getIdMedico())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No se encontró el profesional con ID: " + dto.getIdMedico()));
-        boolean horarioOcupado = citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(
+        boolean horarioOcupado = citaRepository.existsByMedico_IdmedicoAndFechaAndHoraInicio(
                 dto.getIdMedico(),
                 dto.getFecha(),
                 dto.getHorainicio());                                    

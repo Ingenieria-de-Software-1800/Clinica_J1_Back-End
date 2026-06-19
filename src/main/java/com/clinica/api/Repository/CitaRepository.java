@@ -12,7 +12,7 @@ import com.clinica.api.Models.CitaModel;
 @Repository
 public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
 
-    boolean existsByMedico_IdmedicoAndFechaAndHorainicio(
+    boolean existsByMedico_IdmedicoAndFechaAndHoraInicio(
             UUID medicoId,
             LocalDate fecha,
             LocalTime horainicio);
