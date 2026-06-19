@@ -23,7 +23,7 @@ public class JwtUtil {
 
     // Extraemos la llave de las propiedades de forma profesional
     @Value("${jwt.secret}")
-    private static final String SECRET = "413F4428472B4B6250655368566D5970337336763979244226452948404D6351";
+    private  String SECRET;
     // Generamos la llave real usando el texto inyectado
     private Key getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET);
