@@ -1,24 +1,24 @@
 package com.clinica.api.Services;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.clinica.api.Exceptions.ResourceNotFoundException;
-import com.clinica.api.Models.EstudiantesModel;
-import com.clinica.api.Repository.EstudianteRepository;
-import com.clinica.api.Repository.UsuarioRepository;
-import com.clinica.api.DTO.ConsultaDTO; 
-
-import com.clinica.api.DTO.ConsultaDTO2;
+import com.clinica.api.DTO.HistorialDTO;
+import com.clinica.api.DTO.RegistroConsultaDTO;
+import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Models.PersonaModel;
-import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
-import lombok.RequiredArgsConstructor;
+import com.clinica.api.Repository.ExpedienteRepository;
 
-import com.clinica.api.Exceptions.HorarioNoDisponibleException;
+import lombok.RequiredArgsConstructor;
 
 
 @Service
@@ -27,63 +27,49 @@ import com.clinica.api.Exceptions.HorarioNoDisponibleException;
 public class ConsultaServiceImpl  implements ConsultaService {
 
     private final ConsultaRepository consultaRepository;
-    private final EstudianteRepository estudianteRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final ExpedienteRepository expedienteRepository;
+    private final CitaRepository citaRepository;
 
     @Override
     @Transactional
-    public ConsultaDTO2 registrarConsulta(ConsultaDTO dto) {
+    public ConsultaModel registrarConsulta(RegistroConsultaDTO dto) {
+        // 1. Validamos que el expediente exista
+        ExpedienteModel expediente = expedienteRepository.findById(dto.getIdExpediente())
+            .orElseThrow(() -> new IllegalArgumentException("Error: El expediente indicado no existe."));
 
-        //validar que el estudiante exista en la base de datos
-        EstudiantesModel estudiante = estudianteRepository
-                .findById(dto.getIdEstudiante())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No existe un expediente para el estudiante con ID: "
-                        + dto.getIdEstudiante()));
+        // 2. Validamos que la cita exista
+        CitaModel cita = citaRepository.findById(dto.getIdCita())
+            .orElseThrow(() -> new IllegalArgumentException("Error: La cita médica indicada no existe."));
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String correoMedico = auth.getName();
+        // 3. Mapeamos los datos al modelo
+        ConsultaModel nuevaConsulta = new ConsultaModel();
+        nuevaConsulta.setExpediente(expediente);
+        nuevaConsulta.setCita(cita);
+        nuevaConsulta.setCampo(dto.getCampo());
+        nuevaConsulta.setDiagnostico(dto.getDiagnostico());
+        nuevaConsulta.setFecha(LocalDate.now()); // Registramos la fecha actual automáticamente
 
-        UsuarioModel medico = usuarioRepository
-                .findByCorreoInstitucional(correoMedico)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el médico autenticado: " + correoMedico));
-
-         // Construir la entidad ConsultaModel a partir del DTO y las entidades relacionadas               
-        ConsultaModel consulta = new ConsultaModel();
-        consulta.setEstudiante(estudiante);
-        consulta.setMedico(medico);
-        consulta.setSintomas(dto.getSintomas());
-        consulta.setDiagnostico(dto.getDiagnostico());
-        consulta.setTratamiento(dto.getTratamiento());
-
-        // Guardar la consulta en la base de datos
-        consulta = consultaRepository.save(consulta);
-
-
-
-        return toConsultaDTO2(consulta);
+        // 4. Guardamos en la base de datos
+        return consultaRepository.save(nuevaConsulta);
     }
-        
 
-    private ConsultaDTO2 toConsultaDTO2(ConsultaModel consulta) {
 
-        EstudiantesModel estudiante = consulta.getEstudiante();
-        PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
-        String nombrePaciente = (persona != null)
-        ? persona.getPrimerNombre() + " " + persona.getPrimerApellido()
-        : "";
+    @Override
+    public List<HistorialDTO> obtenerHistorialPorExpediente(UUID idExpediente) {
+        List<ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
 
-        return new ConsultaDTO2(
-        consulta.getIdconsulta(),
-        consulta.getEstudiante().getIdestudiante(),
-        nombrePaciente,                 
-        consulta.getSintomas(),
-        consulta.getDiagnostico(),
-        consulta.getTratamiento(),
-        consulta.getEstadoConsulta(),
-        consulta.getFechaHoraConsulta()
-        );
+        return consultas.stream().map(consulta -> {
+            // Navegamos por las relaciones para armar el nombre del médico
+            PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
+            String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
+
+            return new HistorialDTO(
+                consulta.getFecha(),
+                consulta.getCampo(),
+                consulta.getDiagnostico(),
+                nombreCompleto
+            );
+        }).collect(Collectors.toList());
     }
 
 }

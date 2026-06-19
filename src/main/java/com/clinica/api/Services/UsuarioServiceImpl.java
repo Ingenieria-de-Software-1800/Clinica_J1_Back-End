@@ -1,6 +1,8 @@
 package com.clinica.api.Services;
 
 
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,4 +120,14 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         return usuario;
     }
+
+
+    @Override
+    public List<UsuarioModel> obtenerTodosLosUsuarios(){
+
+        return usuarioRepository.findAll();
+
+    }
+
+
 }

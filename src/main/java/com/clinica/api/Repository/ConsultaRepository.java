@@ -12,6 +12,6 @@ import com.clinica.api.Models.ConsultaModel;
 public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> {
 
     //Para el historial ordenado en una lista
-    List<ConsultaModel> findByEstudiante_IdestudianteOrderByFechaHoraConsultaDesc(UUID idEstudiante);
+    List<ConsultaModel> findByExpediente_IdexpedienteOrderByFechaDesc(UUID idExpediente);
 
 }
