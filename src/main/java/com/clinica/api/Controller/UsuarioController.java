@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.RegistroCompletoDTO;
+import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Services.EmpleadoService;
 import com.clinica.api.Services.UsuarioService;
 
 import jakarta.validation.Valid;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final EmpleadoService empleadoService;
 
     @PostMapping("/registro")
     public ResponseEntity<UsuarioModel> registrarUsuarioCompleto(
@@ -44,10 +47,18 @@ public class UsuarioController {
     }
 
 
-        @GetMapping("/obtener")
-        public ResponseEntity<List<UsuarioModel>> listarCentros() {
-            return ResponseEntity.ok(usuarioService.obtenerTodosLosUsuarios());
+    @GetMapping("/obtener")
+    public ResponseEntity<List<UsuarioModel>> listarCentros() {
+        return ResponseEntity.ok(usuarioService.obtenerTodosLosUsuarios());
     }
+
+
+    @GetMapping("/empleados")
+    public ResponseEntity<List<EmpleadoModel>> obtenerTodosLosUsuarios(){
+        List<EmpleadoModel> empleados = empleadoService.obtenerTodosLosUsuarios();
+        return ResponseEntity.status(HttpStatus.OK).body(empleados);
+    }
+
 
 
 }
