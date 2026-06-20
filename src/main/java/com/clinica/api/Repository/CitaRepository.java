@@ -12,10 +12,8 @@ import com.clinica.api.Models.CitaModel;
 @Repository
 public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
 
-    boolean existsByMedico_IdmedicoAndFechaAndHoraInicio(
-            UUID medicoId,
-            LocalDate fecha,
-            LocalTime horainicio);
+// Comprueba si el médico ya tiene una cita exacta en esa fecha y hora (Criterio 1)
+        boolean existsByMedico_IdmedicoAndFechaAndHoraInicio(UUID idMedico, LocalDate fecha, LocalTime horaInicio);
 
 
 
