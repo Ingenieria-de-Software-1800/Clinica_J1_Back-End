@@ -7,12 +7,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.EstudiantesModel;
+import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Repository.EstudianteRepository;
 import com.clinica.api.Repository.UsuarioRepository;
 import com.clinica.api.DTO.ConsultaDTO; 
 
 import com.clinica.api.DTO.ConsultaDTO2;
+import com.clinica.api.DTO.HistorialDTO;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.ConsultaRepository;
@@ -86,4 +89,43 @@ public class ConsultaServiceImpl  implements ConsultaService {
         );
     }
 
-}
+    private HistorialDTO toHistorialDTO(ConsultaModel consulta) {
+
+        String areaAtencion = tareaAtencion(consulta.getMedico());
+
+        String nombreMedico = tnombreMedico(consulta.getMedico());
+
+        return new HistorialDTO(
+                consulta.getIdconsulta(),
+                consulta.getFechaHoraConsulta(),
+                areaAtencion,
+                consulta.getDiagnostico(),
+                nombreMedico
+        );
+
+        }
+
+    private String tareaAtencion(UsuarioModel elMedico) {
+        //
+          if (elMedico == null) return "No especificada";
+
+        // Buscamos el MedicoModel cuyo empleado.usuario coincida con el usuario dado
+        return medicoRepository.findAll().stream()
+                .filter(m -> m.getEmpleado() != null
+                          && m.getEmpleado().getUsuario() != null
+                          && m.getEmpleado().getUsuario().getIdusuario()
+                             .equals(elMedico.getIdusuario()))
+                .findFirst()
+                .map(MedicoModel::getEspecialidad)
+                .map(EspecialidadModel::getNombreespecialidad)
+                .orElse("No especificada");
+    }
+
+    //
+    private String tnombreMedico(UsuarioModel elMedico) {
+        if (elMedico == null) return "";
+        
+    
+    }
+
+
