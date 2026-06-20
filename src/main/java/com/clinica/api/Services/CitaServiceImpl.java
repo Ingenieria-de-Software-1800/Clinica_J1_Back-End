@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 
 import com.clinica.api.DTO.CitaDTO;
 import com.clinica.api.DTO.CitaDTO2;
+import com.clinica.api.DTO.AgendaDTO;
 import com.clinica.api.Exceptions.HorarioNoDisponibleException;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
@@ -11,6 +12,7 @@ import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Models.PersonaModel;
+
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.EstudianteRepository;
 import com.clinica.api.Repository.MedicoRepository;
@@ -100,6 +102,23 @@ public class  CitaServiceImpl implements CitaService {
        
     }
 
+    private AgendaDTO toAgendaDTO(CitaModel cita) {
+        EstudiantesModel estudiante = cita.getEstudiante();
+        PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
+        
+        String nombrePaciente = (persona != null)
+                ? persona.getPrimerNombre() + " " + persona.getPrimerApellido()
+                : "";
+        String numeroCuenta = (estudiante != null) ? estudiante.getNoCuenta() : "";        
+
+        return new AgendaDTO(
+                cita.getIdcita(),
+                cita.getHorainicio(),
+                nombrePaciente,
+                numeroCuenta,
+                cita.getEstadoCita()
+        );
+    }
 
 
 

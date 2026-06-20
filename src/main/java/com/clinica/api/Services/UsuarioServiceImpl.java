@@ -41,9 +41,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     public UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto) {
         
         // 1. CONTROL DE ACCESOS Y ROLES DE OPERACIÓN
-        /*Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String rolOperador = auth.getAuthorities().iterator().next().getAuthority(); // Ej: "ROLE_RECEPCIONISTA"
-            */
+        // Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        // String rolOperador = auth.getAuthorities().iterator().next().getAuthority(); // Ej: "ROLE_RECEPCIONISTA"
+            
         RolModel rolDestino = rolRepository.findById(dto.getIdRol())
                 .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe en el sistema."));
 
