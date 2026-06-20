@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.clinica.api.Models.CentroModel;
-import com.clinica.api.Services.CentroService;
+import com.clinica.api.Models.CargoModel;
+import com.clinica.api.Services.CargoService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,11 +19,11 @@ import lombok.RequiredArgsConstructor;
 
 public class CargoController {
 
-    private final  CentroService centroService;
+    private final  CargoService cargoService;
 
     @GetMapping
-    public ResponseEntity<List<CentroModel>> listarCentros() {
-        return ResponseEntity.ok(centroService.obtenerTodosLosCentros());
+    public ResponseEntity<List<CargoModel>> listarCentros() {
+        return ResponseEntity.ok(cargoService.obtenerTodosLosCargos());
     }
 
 }
