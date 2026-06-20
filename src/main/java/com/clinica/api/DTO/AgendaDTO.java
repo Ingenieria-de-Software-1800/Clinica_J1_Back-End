@@ -3,7 +3,7 @@ package com.clinica.api.DTO;
 
 import java.time.LocalTime;
 import java.util.UUID;
-import com.clinica.api.Models.EstadoCita;
+import com.clinica.api.Models.CitaModel;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,5 +19,7 @@ public class AgendaDTO {
     private LocalTime hora;
     private String nombrePaciente;
     private String numeroCuenta;
-    private EstadoCita estadoCita;
+    private CitaModel estadoCita;
+
+     
 }
