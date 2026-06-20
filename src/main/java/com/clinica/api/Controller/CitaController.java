@@ -36,13 +36,13 @@ private final CitaService citaService;
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    @GetMapping("/agenda/diaria")
+    @GetMapping("/agenda/hoy")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> obtenerAgenda() {
         List<AgendaDTO> agenda = citaService.obtenerAgenda();
         if (agenda.isEmpty()) {
             return ResponseEntity.ok(
-                Map.of("message", "No hay citas agendadas para hoy.")
+                Map.of("mensaje", "No hay citas agendadas para hoy.")
                 );
         }
 
