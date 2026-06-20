@@ -44,10 +44,10 @@ public class CitaModel {
     private LocalDate fecha;
 
     @Column(name = "horainicio", nullable = false)
-    private LocalTime horaInicio;
+    private LocalTime horainicio;
 
     @Column(name = "horafin", nullable = false)
-    private LocalTime horaFin;
+    private LocalTime horafin;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_cita", length = 20, nullable = false)

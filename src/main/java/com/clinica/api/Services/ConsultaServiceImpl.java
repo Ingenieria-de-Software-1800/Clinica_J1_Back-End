@@ -1,5 +1,9 @@
 package com.clinica.api.Services;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -15,13 +19,15 @@ import com.clinica.api.DTO.ConsultaDTO;
 import com.clinica.api.DTO.ConsultaDTO2;
 import com.clinica.api.DTO.HistorialDTO;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.ConsultaRepository;
+
 import lombok.RequiredArgsConstructor;
 
-import com.clinica.api.Exceptions.HorarioNoDisponibleException;
+import com.clinica.api.Repository.MedicoRepository;
 
 
 @Service
@@ -32,6 +38,7 @@ public class ConsultaServiceImpl  implements ConsultaService {
     private final ConsultaRepository consultaRepository;
     private final EstudianteRepository estudianteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final MedicoRepository medicoRepository;
 
     @Override
     @Transactional
@@ -67,7 +74,23 @@ public class ConsultaServiceImpl  implements ConsultaService {
 
         return toConsultaDTO2(consulta);
     }
+
+    @Override
+    public List<HistorialDTO> obtenerHistorial(UUID idEstudiante) {
+
+        if (!estudianteRepository.existsById(idEstudiante)) {
+            throw new ResourceNotFoundException(
+                    "No existe un expediente para el estudiante con ID: " + idEstudiante);
+        }
+        List<ConsultaModel> consultas = consultaRepository.findByEstudiante_IdestudianteOrderByFechaHoraConsultaDesc(idEstudiante);
+
+        return consultas.stream()
+                .map(this::toHistorialDTO)
+                .collect(Collectors.toList());
+       
+    }       
         
+    //
 
     private ConsultaDTO2 toConsultaDTO2(ConsultaModel consulta) {
 
@@ -103,7 +126,7 @@ public class ConsultaServiceImpl  implements ConsultaService {
                 nombreMedico
         );
 
-        }
+     }
 
     private String tareaAtencion(UsuarioModel elMedico) {
         //
@@ -124,7 +147,21 @@ public class ConsultaServiceImpl  implements ConsultaService {
     //
     private String tnombreMedico(UsuarioModel elMedico) {
         if (elMedico == null) return "";
-        
+
+        return medicoRepository.findAll().stream()
+                .filter(m -> m.getEmpleado() != null
+                          && m.getEmpleado().getUsuario() != null
+                          && m.getEmpleado().getUsuario().getIdusuario()
+                             .equals(elMedico.getIdusuario()))
+                .findFirst()
+                .map(m -> {
+                    EmpleadoModel emp = m.getEmpleado();
+                    if (emp == null || emp.getPersona() == null) return "";
+                    PersonaModel p = emp.getPersona();
+                    return p.getPrimerNombre() + " " + p.getPrimerApellido();
+                })
+                .orElse("");
+    }
     
     }
 

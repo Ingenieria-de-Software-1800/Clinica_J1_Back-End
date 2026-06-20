@@ -53,8 +53,8 @@ public class  CitaServiceImpl implements CitaService {
         cita.setEstudiante(estudiante); 
         cita.setMedico(medico);
         cita.setFecha(dto.getFecha());
-        cita.setHoraInicio(dto.getHorainicio());        
-        cita.setHoraFin(dto.getHorafin());
+        cita.setHorainicio(dto.getHorainicio());        
+        cita.setHorafin(dto.getHorafin());
         
         cita = citaRepository.save(cita);
 
@@ -89,8 +89,8 @@ public class  CitaServiceImpl implements CitaService {
                 medico != null ? medico.getIdmedico() : null,
                 nombreMedico,
                 cita.getFecha(),
-                cita.getHoraInicio(),
-                cita.getHoraFin(),
+                cita.getHorainicio(),
+                cita.getHorafin(),
                 cita.getEstadoCita()
                 
         );
