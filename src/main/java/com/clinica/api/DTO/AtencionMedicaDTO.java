@@ -1,0 +1,33 @@
+package com.clinica.api.DTO;
+
+import java.util.UUID;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class AtencionMedicaDTO {
+
+    @NotNull(message = "El ID del expediente es obligatorio.")
+    private UUID idExpediente;
+
+    @NotNull(message = "El ID de la cita es obligatorio.")
+    private UUID idCita;
+
+    @NotBlank(message = "El área/campo de atención es obligatorio.")
+    private String campo;
+
+    @NotBlank(message = "Debe registrar los síntomas del paciente.")
+    private String sintomas;
+
+    @NotBlank(message = "El diagnóstico es un campo obligatorio.")
+    private String diagnostico;
+
+    @NotBlank(message = "Debe indicar el tratamiento a seguir.")
+    private String tratamiento;
+}
