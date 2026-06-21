@@ -1,14 +1,29 @@
 package com.clinica.api.Services;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import com.clinica.api.DTO.CitaDTO;
+import com.clinica.api.DTO.CitaDTO2;
+import com.clinica.api.DTO.AgendaDTO;
+import com.clinica.api.Exceptions.HorarioNoDisponibleException;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EstadoCitasModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Models.PersonaModel;
+import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.EstadoCitasRepository;
 import com.clinica.api.Repository.EstudianteRepository;
-import com.clinica.api.Repository.ExpedienteRepository;
+import com.clinica.api.Repository.UsuarioRepository;
+
 import com.clinica.api.Repository.MedicoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +37,8 @@ public class CitaServiceImpl implements CitaService {
     private final ExpedienteRepository expedienteRepository;
     private final EstudianteRepository estudianteRepository;
     private final MedicoRepository medicoRepository;
+    private final UsuarioRepository usuarioRepository;
+    
     private final EstadoCitasRepository estadoCitasRepository;
 
     @Override
@@ -91,4 +108,44 @@ public class CitaServiceImpl implements CitaService {
        
        
     }
+
+@Override
+public List<AgendaDTO> obtenerAgenda() {
+
+    
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    String correoMedico = auth.getName();
+
+    UsuarioModel usuarioMedico = usuarioRepository
+            .findByCorreoInstitucional(correoMedico)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                    "No se encontró el médico autenticado: " + correoMedico));
+
+    // Filtrar solo las citas de HOY para ESE médico, ordenadas por hora
+    List<CitaModel> citas = citaRepository
+            .findByMedico_Empleado_Usuario_IdusuarioAndFechaOrderByHorainicioAsc(
+                    usuarioMedico.getIdusuario(), LocalDate.now());
+
+    return citas.stream().map(cita -> {
+        EstudiantesModel estudiante = cita.getEstudiante();
+        PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
+
+        String nombrePaciente = (persona != null)
+                ? persona.getPrimerNombre() + " " + persona.getPrimerApellido()
+                : "";
+
+        String numeroCuenta = (estudiante != null) ? estudiante.getNoCuenta() : "";
+
+        return new AgendaDTO(
+                cita.getIdcita(),
+                cita.getHorainicio(),
+                nombrePaciente,
+                numeroCuenta,
+                cita.getEstadoCita()  
+        );
+    }).collect(Collectors.toList());
+}
+
+
+
 }
