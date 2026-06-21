@@ -44,3 +44,4 @@ public class ConsultaController {
         return ResponseEntity.ok(historial);
     }
 }
+//Nuevas IMplementacion
