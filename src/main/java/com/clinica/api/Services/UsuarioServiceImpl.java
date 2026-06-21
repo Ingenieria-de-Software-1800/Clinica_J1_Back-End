@@ -1,11 +1,13 @@
 package com.clinica.api.Services;
 
 
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.clinica.api.DTO.RegistroCompletoDTO;
+import com.clinica.api.DTO.RegistroCompletoDTO; //  CORRECTO
 import com.clinica.api.Models.CargoModel;
 import com.clinica.api.Models.CentroModel;
 import com.clinica.api.Models.EmpleadoModel;
@@ -38,25 +40,22 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
-    public UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto) {
+    public UsuarioModel RegistrarPerfilCompleto(RegistroCompletoDTO dto, String rolOperador) {
         
-        // 1. CONTROL DE ACCESOS Y ROLES DE OPERACIÓN
-        // Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        // String rolOperador = auth.getAuthorities().iterator().next().getAuthority(); // Ej: "ROLE_RECEPCIONISTA"
-            
+        // 1. BUSCAR EL ROL DESTINO
         RolModel rolDestino = rolRepository.findById(dto.getIdRol())
                 .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe en el sistema."));
 
         String nombreRolDestino = rolDestino.getNombrerol().toUpperCase();
 
-        // Aplicación estricta de la regla de negocio solicitada
-        /*if (rolOperador.equals("ROLE_RECEPCIONISTA")) {
+        // 2. VALIDACIÓN DE PERMISOS
+        if (rolOperador.equals("RECEPCIONISTA")) {
             if (!nombreRolDestino.equals("ESTUDIANTES")) {
-                throw new AccessDeniedException("Operación denegada: El personal de recepción solo se encuentra autorizado para registrar cuentas de Estudiantes.");
+                throw new org.springframework.security.access.AccessDeniedException("Operación denegada: El personal de recepción solo puede registrar Estudiantes.");
             }
-        } else if (!rolOperador.equals("ROLE_ADMINISTRADOR")) {
-            throw new AccessDeniedException("Operación denegada: Sus credenciales no poseen permisos de creación de cuentas.");
-        }*/
+        } else if (!rolOperador.equals("ADMINISTRADOR")) {
+            throw new org.springframework.security.access.AccessDeniedException("Operación denegada: Sus credenciales no poseen permisos de creación.");
+        }
 
         // 2. VALIDACIÓN DE NO DUPLICIDAD
         if (personaRepository.findByDni(dto.getDni()).isPresent()) {
@@ -121,4 +120,14 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         return usuario;
     }
+
+
+    @Override
+    public List<UsuarioModel> obtenerTodosLosUsuarios(){
+
+        return usuarioRepository.findAll();
+
+    }
+
+
 }

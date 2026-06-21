@@ -1,26 +1,19 @@
 package com.clinica.api.Models;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.UUID;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.UUID;
+
 @Entity
-@Table(name = "citas", schema = "expedientes")
+// Agregamos la restricción única requerida por la HU-08 para evitar choques de horario
+@Table(name = "citas", schema = "expedientes", uniqueConstraints = {
+    @UniqueConstraint(columnNames = {"fecha", "horainicio", "idmedico"})
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -35,7 +28,6 @@ public class CitaModel {
     @JoinColumn(name = "idestudiante", referencedColumnName = "idestudiante", nullable = false)
     private EstudiantesModel estudiante;
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idmedico", referencedColumnName = "idmedico", nullable = false)
     private MedicoModel medico;
@@ -49,17 +41,8 @@ public class CitaModel {
     @Column(name = "horafin", nullable = false)
     private LocalTime horafin;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "estado_cita", length = 20, nullable = false)
-    private EstadoCita  estadoCita = EstadoCita.AGENDADA;
-
-    public enum EstadoCita {
-        AGENDADA,
-        CONFIRMADA,
-        CANCELADA,
-        ATENDIDA
-    }
-
-
-
+    // CORRECCIÓN: Eliminamos el Enum y mapeamos a la tabla expedientes.estadocitas
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idestadocita", referencedColumnName = "idestadocita", nullable = false)
+    private EstadoCitasModel estadoCita;
 }

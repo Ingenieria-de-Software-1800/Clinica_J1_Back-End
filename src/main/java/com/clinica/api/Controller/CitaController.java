@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.AgendaDTO;
 import com.clinica.api.DTO.CitaDTO;
-import com.clinica.api.DTO.CitaDTO2;
+import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Services.CitaService;
 
 import jakarta.validation.Valid;
@@ -23,17 +23,24 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/citas")
 @RequiredArgsConstructor
-
 public class CitaController {
 
-private final CitaService citaService;
+    private final CitaService citaService;
 
-    @PostMapping
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<CitaDTO2> agendarCita(@Valid @RequestBody CitaDTO dto) {
-
-        CitaDTO2 response = citaService.agendarCita(dto);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    @PostMapping("/agendar")
+    public ResponseEntity<?> agendarCita(@Valid @RequestBody CitaDTO dto) {
+        try {
+            CitaModel citaAgendada = citaService.agendarCita(dto);
+            return new ResponseEntity<>(citaAgendada, HttpStatus.CREATED);
+            
+        } catch (IllegalStateException e) {
+            // Error 409 Conflict: El horario ya está ocupado
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
+            
+        } catch (IllegalArgumentException e) {
+            // Error 400 Bad Request: Faltan requisitos como el expediente o IDs no válidos
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        }
     }
 
     @GetMapping("/agenda/hoy")
@@ -50,3 +57,4 @@ private final CitaService citaService;
     }
 
 }
+

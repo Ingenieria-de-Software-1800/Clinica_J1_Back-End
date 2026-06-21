@@ -14,30 +14,33 @@ import com.clinica.api.DTO.AgendaDTO;
 import com.clinica.api.Exceptions.HorarioNoDisponibleException;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.Models.EstadoCitasModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.CitaRepository;
+import com.clinica.api.Repository.EstadoCitasRepository;
 import com.clinica.api.Repository.EstudianteRepository;
 import com.clinica.api.Repository.UsuarioRepository;
 
 import com.clinica.api.Repository.MedicoRepository;
-
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class  CitaServiceImpl implements CitaService {
+public class CitaServiceImpl implements CitaService {
 
     private final CitaRepository citaRepository;
-
+    private final ExpedienteRepository expedienteRepository;
     private final EstudianteRepository estudianteRepository;
     private final MedicoRepository medicoRepository;
     private final UsuarioRepository usuarioRepository;
     
+    private final EstadoCitasRepository estadoCitasRepository;
+
     @Override
     @Transactional
     public CitaDTO2 agendarCita(CitaDTO dto) {
@@ -77,20 +80,14 @@ public class  CitaServiceImpl implements CitaService {
         EstudiantesModel estudiante = cita.getEstudiante();
         PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
         
-        String nombrePaciente = (persona != null)
-                ? persona.getPrimerNombre() + " " + persona.getPrimerApellido()
-                : "";
+        // 1. Criterio de Aceptación 2: Validar que el estudiante tenga un expediente
+        if (!expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())) {
+            throw new IllegalArgumentException("El estudiante no cuenta con un expediente creado. Debe crear el expediente primero.");
+        }
 
-        MedicoModel medico = cita.getMedico();
-        
-          String nombreMedico = "";
-        if (medico != null) {
-            EmpleadoModel empleado = medico.getEmpleado();
-            if (empleado != null && empleado.getPersona() != null) {
-                PersonaModel personaMedico = empleado.getPersona();
-                nombreMedico = personaMedico.getPrimerNombre() + " "
-                        + personaMedico.getPrimerApellido();
-            }
+        // 2. Criterio de Aceptación 1: Validar cruce de horarios para el médico
+        if (citaRepository.existsByMedico_IdmedicoAndFechaAndHoraInicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())) {
+            throw new IllegalStateException("Horario no disponible para este profesional");
         }
 
         return new CitaDTO2(
