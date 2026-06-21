@@ -22,7 +22,7 @@ import com.clinica.api.Models.ConsultaModel;
 import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.PersonaModel;
-import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -42,34 +42,26 @@ public class ConsultaServiceImpl  implements ConsultaService {
 
     @Override
     @Transactional
-    public ConsultaDTO2 registrarConsulta(ConsultaDTO dto) {
+    public ConsultaModel registrarConsulta(RegistroConsultaDTO dto) {
+        // 1. Validamos que el expediente exista
+        ExpedienteModel expediente = expedienteRepository.findById(dto.getIdExpediente())
+            .orElseThrow(() -> new IllegalArgumentException("Error: El expediente indicado no existe."));
 
-        //validar que el estudiante exista en la base de datos
-        EstudiantesModel estudiante = estudianteRepository
-                .findById(dto.getIdEstudiante())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No existe un expediente para el estudiante con ID: "
-                        + dto.getIdEstudiante()));
+        // 2. Validamos que la cita exista
+        CitaModel cita = citaRepository.findById(dto.getIdCita())
+            .orElseThrow(() -> new IllegalArgumentException("Error: La cita médica indicada no existe."));
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String correoMedico = auth.getName();
+        // 3. Mapeamos los datos al modelo
+        ConsultaModel nuevaConsulta = new ConsultaModel();
+        nuevaConsulta.setExpediente(expediente);
+        nuevaConsulta.setCita(cita);
+        nuevaConsulta.setCampo(dto.getCampo());
+        nuevaConsulta.setDiagnostico(dto.getDiagnostico());
+        nuevaConsulta.setFecha(LocalDate.now()); // Registramos la fecha actual automáticamente
 
-        UsuarioModel medico = usuarioRepository
-                .findByCorreoInstitucional(correoMedico)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el médico autenticado: " + correoMedico));
-
-         // Construir la entidad ConsultaModel a partir del DTO y las entidades relacionadas               
-        ConsultaModel consulta = new ConsultaModel();
-        consulta.setEstudiante(estudiante);
-        consulta.setMedico(medico);
-        consulta.setSintomas(dto.getSintomas());
-        consulta.setDiagnostico(dto.getDiagnostico());
-        consulta.setTratamiento(dto.getTratamiento());
-
-        // Guardar la consulta en la base de datos
-        consulta = consultaRepository.save(consulta);
-
+        // 4. Guardamos en la base de datos
+        return consultaRepository.save(nuevaConsulta);
+    }
 
 
         return toConsultaDTO2(consulta);

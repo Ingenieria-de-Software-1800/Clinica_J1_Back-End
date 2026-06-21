@@ -4,33 +4,29 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class CitaDTO {
 
-
-    @NotNull(message = "El id del estudiante es obligatorio")
+    @NotNull(message = "El ID del estudiante es obligatorio")
     private UUID idEstudiante;
 
-    @NotNull(message = "El id del médico es obligatorio")
+    @NotNull(message = "El ID del médico/profesional es obligatorio")
     private UUID idMedico;
 
-    // @Future garantiza que no se agende en fechas pasadas.
-    @NotNull(message = "La fecha es obligatoria")
-    @Future(message = "La fecha debe ser mayor a hoy")
+    @NotNull(message = "La fecha de la cita es obligatoria")
     private LocalDate fecha;
 
     @NotNull(message = "La hora de inicio es obligatoria")
-    private LocalTime horainicio;
+    private LocalTime horaInicio;
 
     @NotNull(message = "La hora de fin es obligatoria")
-    private LocalTime horafin;
+    private LocalTime horaFin;
 
+    @NotNull(message = "El estado inicial de la cita es obligatorio")
+    private UUID idEstadoCita;
 }

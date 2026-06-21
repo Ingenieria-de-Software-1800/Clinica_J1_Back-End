@@ -31,13 +31,20 @@ public class ConsultaController {
 
     private final ConsultaService consultaService;
 
-    @PostMapping
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ConsultaDTO2> registrarConsulta(
-            @Valid @RequestBody ConsultaDTO dto) {
+    @PostMapping("/registrar")
+    public ResponseEntity<?> registrarNuevaConsulta(@Valid @RequestBody RegistroConsultaDTO dto) {
+        try {
+            ConsultaModel consultaCreada = consultaService.registrarConsulta(dto);
+            return new ResponseEntity<>(consultaCreada, HttpStatus.CREATED);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        }
+    }
 
-        ConsultaDTO2 response = consultaService.registrarConsulta(dto);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    @GetMapping("/{idExpediente}/historial")
+    public ResponseEntity<List<HistorialDTO>> obtenerHistorial(@PathVariable UUID idExpediente) {
+        List<HistorialDTO> historial = consultaService.obtenerHistorialPorExpediente(idExpediente);
+        return ResponseEntity.ok(historial);
     }
     
     @GetMapping("/historial/{idEstudiante}")
