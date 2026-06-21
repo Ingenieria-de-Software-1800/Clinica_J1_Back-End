@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.clinica.api.DTO.ConsultaDTO;
 import com.clinica.api.DTO.ConsultaDTO2;
 import com.clinica.api.DTO.HistorialDTO;
+import com.clinica.api.Models.ConsultaModel;
 import com.clinica.api.Services.ConsultaService;
 
 import jakarta.validation.Valid;
