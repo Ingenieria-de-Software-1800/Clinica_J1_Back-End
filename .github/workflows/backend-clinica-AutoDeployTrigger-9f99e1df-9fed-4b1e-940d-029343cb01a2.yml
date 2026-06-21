@@ -2,9 +2,7 @@ name: Trigger auto deployment for backend-clinica
 
 # When this action will be executed
 on:
-  pull_request:
-    types:
-      - closed
+  push: # CORRECCIÓN 1: Usamos 'push' para que Azure no bloquee la conexión por seguridad. (Un PR fusionado es un push).
     branches:
       - main
     paths:
@@ -16,7 +14,6 @@ on:
 
 jobs:
   build-and-deploy:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions: 
       id-token: write #This is required for requesting the OIDC JWT Token
@@ -37,7 +34,7 @@ jobs:
         uses: azure/container-apps-deploy-action@v2
         with:
           appSourcePath: ${{ github.workspace }}
-          dockerfilePath: Dockerfile
+          dockerfilePath: Dockerfile # CORRECCIÓN 2: Le decimos a Azure exactamente dónde está tu receta
           registryUrl: clinicaback.azurecr.io
           registryUsername: ${{ secrets.BACKENDCLINICA_REGISTRY_USERNAME }}
           registryPassword: ${{ secrets.BACKENDCLINICA_REGISTRY_PASSWORD }}
