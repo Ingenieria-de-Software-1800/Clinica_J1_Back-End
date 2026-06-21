@@ -2,10 +2,11 @@ name: Trigger auto deployment for backend-clinica
 
 # When this action will be executed
 on:
-  # Automatically trigger it when detected changes in repo
-  push:
-    branches: 
-      [ main ]
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
     paths:
     - '**'
     - '.github/workflows/backend-clinica-AutoDeployTrigger-9f99e1df-9fed-4b1e-940d-029343cb01a2.yml'
@@ -15,6 +16,7 @@ on:
 
 jobs:
   build-and-deploy:
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions: 
       id-token: write #This is required for requesting the OIDC JWT Token
@@ -35,15 +37,10 @@ jobs:
         uses: azure/container-apps-deploy-action@v2
         with:
           appSourcePath: ${{ github.workspace }}
-          _dockerfilePathKey_: _dockerfilePath_
-          _targetLabelKey_: _targetLabel_
+          dockerfilePath: Dockerfile
           registryUrl: clinicaback.azurecr.io
           registryUsername: ${{ secrets.BACKENDCLINICA_REGISTRY_USERNAME }}
           registryPassword: ${{ secrets.BACKENDCLINICA_REGISTRY_PASSWORD }}
           containerAppName: backend-clinica
           resourceGroup: RecursosUnah_v3
           imageToBuild: clinicaback.azurecr.io/backend-clinica:${{ github.sha }}
-          _buildArgumentsKey_: |
-            _buildArgumentsValues_
-
-
