@@ -37,7 +37,7 @@ public class CitaServiceImpl implements CitaService {
         }
 
         // 2. Criterio de Aceptación 1: Validar cruce de horarios para el médico
-        if (citaRepository.existsByMedico_IdmedicoAndFechaAndHoraInicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())) {
+        if (citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())) {
             throw new IllegalStateException("Horario no disponible para este profesional");
         }
 

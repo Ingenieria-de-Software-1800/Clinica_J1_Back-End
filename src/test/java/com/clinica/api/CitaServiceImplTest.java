@@ -55,7 +55,7 @@ class CitaServiceImplTest {
         dto.setHoraFin(LocalTime.of(11, 0));
 
         when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
-        when(citaRepository.existsByMedico_IdmedicoAndFechaAndHoraInicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
+        when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
 
         when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
         when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
@@ -83,7 +83,7 @@ class CitaServiceImplTest {
 
         when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
         // Simulamos que el horario ya está registrado (Cruce de agenda)
-        when(citaRepository.existsByMedico_IdmedicoAndFechaAndHoraInicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(true);
+        when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(true);
 
         // Act & Assert
         IllegalStateException exception = assertThrows(
@@ -111,7 +111,7 @@ class CitaServiceImplTest {
         );
 
         assertEquals("El estudiante no cuenta con un expediente creado. Debe crear el expediente primero.", exception.getMessage());
-        verify(citaRepository, never()).existsByMedico_IdmedicoAndFechaAndHoraInicio(any(), any(), any());
+        verify(citaRepository, never()).existsByMedico_IdmedicoAndFechaAndHorainicio(any(), any(), any());
         verify(citaRepository, never()).save(any());
     }
 }
