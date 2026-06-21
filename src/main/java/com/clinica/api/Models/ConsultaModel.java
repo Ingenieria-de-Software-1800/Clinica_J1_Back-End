@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
  * Entidad que representa consulta medica
  */
 @Entity
-@Table(name = "consultas", schema = "expedientes")
+@Table(name = "consulta", schema = "expedientes")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

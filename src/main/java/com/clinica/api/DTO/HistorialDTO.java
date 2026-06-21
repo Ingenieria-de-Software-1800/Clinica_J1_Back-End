@@ -1,7 +1,7 @@
 package com.clinica.api.DTO;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+
+import java.time.LocalDate;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
