@@ -20,4 +20,6 @@ public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
         UUID idUsuario,
         LocalDate fecha);
 
+        // Devuelve las citas de un médico en una fecha específica, ordenadas de la más temprana a la más tardía
+        List<CitaModel> findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(UUID idMedico, java.time.LocalDate fecha);
 }
