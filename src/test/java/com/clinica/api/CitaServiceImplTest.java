@@ -68,7 +68,7 @@ class CitaServiceImplTest {
 
         // Assert
         assertNotNull(resultado);
-        assertEquals(LocalTime.of(10, 0), resultado.getHoraInicio());
+        assertEquals(LocalTime.of(10, 0), resultado.getHorainicio());
         verify(citaRepository, times(1)).save(any(CitaModel.class));
     }
 

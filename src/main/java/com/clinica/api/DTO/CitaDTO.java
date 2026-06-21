@@ -1,15 +1,14 @@
 package com.clinica.api.DTO;
 
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 @Data
-@NoArgsConstructor
 public class CitaDTO {
 
     @NotNull(message = "El ID del estudiante es obligatorio")

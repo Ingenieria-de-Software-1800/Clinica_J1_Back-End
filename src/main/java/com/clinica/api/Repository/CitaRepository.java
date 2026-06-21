@@ -16,7 +16,7 @@ public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
 // Comprueba si el médico ya tiene una cita exacta en esa fecha y hora (Criterio 1)
         boolean existsByMedico_IdmedicoAndFechaAndHoraInicio(UUID idMedico, LocalDate fecha, LocalTime horaInicio);
 
-List<CitaModel> findByMedico_Empleado_Usuario_IdusuarioAndFechaOrderByHorainicioAsc(
+        List<CitaModel> findByMedico_Empleado_Usuario_IdusuarioAndFechaOrderByHorainicioAsc(
         UUID idUsuario,
         LocalDate fecha);
 
