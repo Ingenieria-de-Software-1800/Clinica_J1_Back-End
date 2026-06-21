@@ -75,9 +75,9 @@ public class SecurityConfig {
         // Aquí autorizamos a tus compañeros de equipo para que puedan consumir la API.
         // ADVERTENCIA: Reemplaza la URL de Cloudflare por la que ellos estén usando.
         configuration.setAllowedOrigins(Arrays.asList(
-            "https://tu-proyecto-clinica.pages.dev", // La URL real de producción en Cloudflare
-            "http://localhost:4321",                 // Si tus compañeros levantan Astro en local
-            "http://localhost:5173"                  // Si tus compañeros levantan React/Vite en local
+            "https://clinica-j1-front-end.pages.dev", // La URL real de producción en Cloudflare
+            "http://localhost:4321",              
+            "http://localhost:5173"                 
         ));
         
         // Permitimos todos los métodos HTTP necesarios para un CRUD

@@ -1,9 +1,13 @@
 package com.clinica.api.Services;
 
 
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.DTO.AgendaDiariaDTO;
 import com.clinica.api.DTO.CitaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EstadoCitasModel;
@@ -60,4 +64,34 @@ public class CitaServiceImpl implements CitaService {
 
         return citaRepository.save(nuevaCita);
     }
+
+    @Override
+    @Transactional(readOnly = true) // Optimiza el rendimiento bloqueando modificaciones en DB
+    public List<AgendaDiariaDTO> obtenerAgendaDiaria(UUID idMedico, java.time.LocalDate fecha) {
+        
+        // 1. Validamos que el médico exista (Principio de Fail-Fast)
+        if (!medicoRepository.existsById(idMedico)) {
+            throw new IllegalArgumentException("El identificador del médico no es válido.");
+        }
+
+        // 2. Buscamos las citas en la base de datos (ya vienen filtradas y ordenadas por el Repository)
+        List<CitaModel> citasDelDia = citaRepository.findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, fecha);
+
+        // 3. Transformamos la lista de Entidades a lista de DTOs
+        return citasDelDia.stream().map(cita -> {
+            // Navegamos las relaciones para extraer datos del paciente
+            String nombreCompleto = cita.getEstudiante().getPersona().getPrimerNombre() + " " +
+                                    cita.getEstudiante().getPersona().getPrimerApellido();
+            
+            return new AgendaDiariaDTO(
+                cita.getIdcita(),
+                cita.getHorainicio(),
+                cita.getHorafin(),
+                nombreCompleto,
+                cita.getEstudiante().getNoCuenta(),
+                cita.getEstadoCita().getEstado()
+            );
+        }).toList();
+    }
+
 }

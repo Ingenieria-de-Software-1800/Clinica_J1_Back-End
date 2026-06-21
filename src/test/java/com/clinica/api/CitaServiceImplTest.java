@@ -6,8 +6,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -113,5 +115,89 @@ class CitaServiceImplTest {
         assertEquals("El estudiante no cuenta con un expediente creado. Debe crear el expediente primero.", exception.getMessage());
         verify(citaRepository, never()).existsByMedico_IdmedicoAndFechaAndHorainicio(any(), any(), any());
         verify(citaRepository, never()).save(any());
+    }
+
+    // ==========================================
+    // PRUEBAS DE AGENDA DIARIA (HU)
+    // ==========================================
+
+    @Test
+    void obtenerAgendaDiaria_MedicoConCitas_RetornaListaOrdenadaYTransformada() {
+        // Arrange
+        UUID idMedico = UUID.randomUUID();
+        LocalDate hoy = LocalDate.now();
+
+        // Simulamos un paciente
+        com.clinica.api.Models.PersonaModel persona = new com.clinica.api.Models.PersonaModel();
+        persona.setPrimerNombre("Carlos");
+        persona.setPrimerApellido("Martinez");
+
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setPersona(persona);
+        estudiante.setNoCuenta("20201001111");
+
+        // Simulamos el estado de la cita
+        EstadoCitasModel estado = new EstadoCitasModel();
+        estado.setEstado("Agendada");
+
+        // Simulamos la cita en sí
+        CitaModel citaMock = new CitaModel();
+        citaMock.setIdcita(UUID.randomUUID());
+        citaMock.setHorainicio(LocalTime.of(8, 0));
+        citaMock.setHorafin(LocalTime.of(9, 0));
+        citaMock.setEstudiante(estudiante);
+        citaMock.setEstadoCita(estado);
+
+        when(medicoRepository.existsById(idMedico)).thenReturn(true);
+        when(citaRepository.findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, hoy))
+            .thenReturn(java.util.List.of(citaMock));
+
+        // Act
+        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico,hoy);
+
+        // Assert
+        assertFalse(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertEquals(LocalTime.of(8, 0), resultado.get(0).getHoraInicio());
+        assertEquals("Carlos Martinez", resultado.get(0).getNombrePaciente());
+        assertEquals("20201001111", resultado.get(0).getNumeroCuenta());
+        
+        verify(citaRepository, times(1)).findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, hoy);
+    }
+
+    @Test
+    void obtenerAgendaDiaria_MedicoSinCitas_RetornaListaVacia() {
+        // Arrange
+        UUID idMedico = UUID.randomUUID();
+        LocalDate hoy = LocalDate.now();
+
+        when(medicoRepository.existsById(idMedico)).thenReturn(true);
+        when(citaRepository.findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, hoy))
+            .thenReturn(java.util.Collections.emptyList());
+
+        // Act
+        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico,hoy);
+
+        // Assert
+        assertTrue(resultado.isEmpty(), "La agenda debe estar vacía para este día");
+        verify(citaRepository, times(1)).findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, hoy);
+    }
+
+    @Test
+    void obtenerAgendaDiaria_MedicoNoExiste_LanzaException() {
+        // Arrange
+        UUID idMedico = UUID.randomUUID();
+        LocalDate hoy = LocalDate.now();
+
+        when(medicoRepository.existsById(idMedico)).thenReturn(false);
+
+        // Act & Assert
+        IllegalArgumentException excepcion = assertThrows(
+            IllegalArgumentException.class, 
+            () -> citaService.obtenerAgendaDiaria(idMedico, hoy)
+        );
+
+        assertEquals("El identificador del médico no es válido.", excepcion.getMessage());
+        verify(citaRepository, never()).findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(any(), any());
     }
 }
