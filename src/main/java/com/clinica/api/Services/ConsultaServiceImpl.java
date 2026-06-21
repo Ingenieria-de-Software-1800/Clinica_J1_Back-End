@@ -1,24 +1,33 @@
 package com.clinica.api.Services;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.Exceptions.ResourceNotFoundException;
+import com.clinica.api.Models.EstudiantesModel;
+import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Repository.EstudianteRepository;
+import com.clinica.api.Repository.UsuarioRepository;
+import com.clinica.api.DTO.ConsultaDTO; 
+
+import com.clinica.api.DTO.ConsultaDTO2;
 import com.clinica.api.DTO.HistorialDTO;
-import com.clinica.api.DTO.RegistroConsultaDTO;
-import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
-import com.clinica.api.Models.ExpedienteModel;
+import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Repository.ExpedienteRepository;
 
 import lombok.RequiredArgsConstructor;
+
+import com.clinica.api.Repository.MedicoRepository;
 
 
 @Service
@@ -27,8 +36,9 @@ import lombok.RequiredArgsConstructor;
 public class ConsultaServiceImpl  implements ConsultaService {
 
     private final ConsultaRepository consultaRepository;
-    private final ExpedienteRepository expedienteRepository;
-    private final CitaRepository citaRepository;
+    private final EstudianteRepository estudianteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final MedicoRepository medicoRepository;
 
     @Override
     @Transactional
@@ -54,22 +64,97 @@ public class ConsultaServiceImpl  implements ConsultaService {
     }
 
 
-    @Override
-    public List<HistorialDTO> obtenerHistorialPorExpediente(UUID idExpediente) {
-        List<ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
-
-        return consultas.stream().map(consulta -> {
-            // Navegamos por las relaciones para armar el nombre del médico
-            PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
-            String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
-
-            return new HistorialDTO(
-                consulta.getFecha(),
-                consulta.getCampo(),
-                consulta.getDiagnostico(),
-                nombreCompleto
-            );
-        }).collect(Collectors.toList());
+        return toConsultaDTO2(consulta);
     }
 
-}
+    @Override
+    public List<HistorialDTO> obtenerHistorial(UUID idEstudiante) {
+
+        if (!estudianteRepository.existsById(idEstudiante)) {
+            throw new ResourceNotFoundException(
+                    "No existe un expediente para el estudiante con ID: " + idEstudiante);
+        }
+        List<ConsultaModel> consultas = consultaRepository.findByEstudiante_IdestudianteOrderByFechaHoraConsultaDesc(idEstudiante);
+
+        return consultas.stream()
+                .map(this::toHistorialDTO)
+                .collect(Collectors.toList());
+       
+    }       
+        
+    //
+
+    private ConsultaDTO2 toConsultaDTO2(ConsultaModel consulta) {
+
+        EstudiantesModel estudiante = consulta.getEstudiante();
+        PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
+        String nombrePaciente = (persona != null)
+        ? persona.getPrimerNombre() + " " + persona.getPrimerApellido()
+        : "";
+
+        return new ConsultaDTO2(
+        consulta.getIdconsulta(),
+        consulta.getEstudiante().getIdestudiante(),
+        nombrePaciente,                 
+        consulta.getSintomas(),
+        consulta.getDiagnostico(),
+        consulta.getTratamiento(),
+        consulta.getEstadoConsulta(),
+        consulta.getFechaHoraConsulta()
+        );
+    }
+
+    private HistorialDTO toHistorialDTO(ConsultaModel consulta) {
+
+        String areaAtencion = tareaAtencion(consulta.getMedico());
+
+        String nombreMedico = tnombreMedico(consulta.getMedico());
+
+        return new HistorialDTO(
+                consulta.getIdconsulta(),
+                consulta.getFechaHoraConsulta(),
+                areaAtencion,
+                consulta.getDiagnostico(),
+                nombreMedico
+        );
+
+     }
+
+    private String tareaAtencion(UsuarioModel elMedico) {
+        //
+          if (elMedico == null) return "No especificada";
+
+        // Buscamos el MedicoModel cuyo empleado.usuario coincida con el usuario dado
+        return medicoRepository.findAll().stream()
+                .filter(m -> m.getEmpleado() != null
+                          && m.getEmpleado().getUsuario() != null
+                          && m.getEmpleado().getUsuario().getIdusuario()
+                             .equals(elMedico.getIdusuario()))
+                .findFirst()
+                .map(MedicoModel::getEspecialidad)
+                .map(EspecialidadModel::getNombreespecialidad)
+                .orElse("No especificada");
+    }
+
+    //
+    private String tnombreMedico(UsuarioModel elMedico) {
+        if (elMedico == null) return "";
+
+        return medicoRepository.findAll().stream()
+                .filter(m -> m.getEmpleado() != null
+                          && m.getEmpleado().getUsuario() != null
+                          && m.getEmpleado().getUsuario().getIdusuario()
+                             .equals(elMedico.getIdusuario()))
+                .findFirst()
+                .map(m -> {
+                    EmpleadoModel emp = m.getEmpleado();
+                    if (emp == null || emp.getPersona() == null) return "";
+                    PersonaModel p = emp.getPersona();
+                    return p.getPrimerNombre() + " " + p.getPrimerApellido();
+                })
+                .orElse("");
+    }
+    
+    }
+
+

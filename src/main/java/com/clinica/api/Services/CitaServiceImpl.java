@@ -26,7 +26,42 @@ public class CitaServiceImpl implements CitaService {
 
     @Override
     @Transactional
-    public CitaModel agendarCita(CitaDTO dto) {
+    public CitaDTO2 agendarCita(CitaDTO dto) {
+    
+        EstudiantesModel estudiante = estudianteRepository
+                .findById(dto.getIdEstudiante())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El estudiante no tiene un expediente registrado. " +
+                        "Debe crear el expediente antes de agendar una cita."));
+
+        MedicoModel medico = medicoRepository
+                .findById(dto.getIdMedico())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se encontró el profesional con ID: " + dto.getIdMedico()));
+        boolean horarioOcupado = citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(
+                dto.getIdMedico(),
+                dto.getFecha(),
+                dto.getHorainicio());                                    
+        if (horarioOcupado) {
+            throw new HorarioNoDisponibleException(
+                    "Horario no disponible para este medico");
+        }    
+
+        CitaModel cita = new CitaModel();
+        cita.setEstudiante(estudiante); 
+        cita.setMedico(medico);
+        cita.setFecha(dto.getFecha());
+        cita.setHorainicio(dto.getHorainicio());        
+        cita.setHorafin(dto.getHorafin());
+        
+        cita = citaRepository.save(cita);
+
+        return toResponseDTO(cita);
+    }
+
+    private CitaDTO2 toResponseDTO(CitaModel cita) {
+        EstudiantesModel estudiante = cita.getEstudiante();
+        PersonaModel persona = (estudiante != null) ? estudiante.getPersona() : null;
         
         // 1. Criterio de Aceptación 2: Validar que el estudiante tenga un expediente
         if (!expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())) {
@@ -38,23 +73,22 @@ public class CitaServiceImpl implements CitaService {
             throw new IllegalStateException("Horario no disponible para este profesional");
         }
 
-        // 3. Buscar entidades foráneas
-        EstudiantesModel estudiante = estudianteRepository.findById(dto.getIdEstudiante())
-                .orElseThrow(() -> new IllegalArgumentException("El estudiante indicado no existe."));
-        MedicoModel medico = medicoRepository.findById(dto.getIdMedico())
-                .orElseThrow(() -> new IllegalArgumentException("El profesional indicado no existe."));
-        EstadoCitasModel estadoCita = estadoCitasRepository.findById(dto.getIdEstadoCita())
-                .orElseThrow(() -> new IllegalArgumentException("El estado de cita indicado no existe."));
-
-        // 4. Mapear y guardar
-        CitaModel nuevaCita = new CitaModel();
-        nuevaCita.setEstudiante(estudiante);
-        nuevaCita.setMedico(medico);
-        nuevaCita.setFecha(dto.getFecha());
-        nuevaCita.setHoraInicio(dto.getHoraInicio());
-        nuevaCita.setHoraFin(dto.getHoraFin());
-        nuevaCita.setEstadoCita(estadoCita);
-
-        return citaRepository.save(nuevaCita);
+        return new CitaDTO2(
+        cita.getIdcita(),
+        estudiante != null ? estudiante.getIdestudiante() : null,
+                nombrePaciente,
+                estudiante != null ? estudiante.getNoCuenta() : "",
+                medico != null ? medico.getIdmedico() : null,
+                nombreMedico,
+                cita.getFecha(),
+                cita.getHorainicio(),
+                cita.getHorafin(),
+                cita.getEstadoCita()
+                
+        );
+        
+        
+       
+       
     }
 }

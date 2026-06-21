@@ -36,10 +36,10 @@ public class CitaModel {
     private LocalDate fecha;
 
     @Column(name = "horainicio", nullable = false)
-    private LocalTime horaInicio;
+    private LocalTime horainicio;
 
     @Column(name = "horafin", nullable = false)
-    private LocalTime horaFin;
+    private LocalTime horafin;
 
     // CORRECCIÓN: Eliminamos el Enum y mapeamos a la tabla expedientes.estadocitas
     @ManyToOne(fetch = FetchType.LAZY)
