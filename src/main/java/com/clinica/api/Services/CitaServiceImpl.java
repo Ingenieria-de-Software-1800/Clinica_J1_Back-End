@@ -22,6 +22,7 @@ import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.EstadoCitasRepository;
 import com.clinica.api.Repository.EstudianteRepository;
+import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.UsuarioRepository;
 
 import com.clinica.api.Repository.MedicoRepository;
