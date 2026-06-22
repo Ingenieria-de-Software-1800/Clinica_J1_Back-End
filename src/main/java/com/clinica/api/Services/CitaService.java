@@ -16,6 +16,6 @@ public interface CitaService {
 
     CitaModel cancelarCita(UUID idCita, CancelarCitaDTO dto);
 
-    CitaModel reprogramarCita(UUID idCita, ReprogramarCitaDTO dto);
+    //CitaModel reprogramarCita(UUID idCita, ReprogramarCitaDTO dto);
 }
 
