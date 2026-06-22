@@ -1,10 +1,12 @@
 package com.clinica.api.Services;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.DTO.ActualizarTipoSangreDTO;
 import com.clinica.api.DTO.ExpedienteDTO;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
@@ -68,5 +70,29 @@ public class ExpedienteServiceImpl implements ExpedienteService{
         }
         
         return resultados;
+
+
+        
+        
     }
+
+
+    @Override
+    @Transactional
+    public ExpedienteModel actualizarTipoSangre(UUID idExpediente, ActualizarTipoSangreDTO dto) {
+        
+        // 1. Buscar el expediente existente
+        ExpedienteModel expediente = expedienteRepository.findById(idExpediente)
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró el expediente médico indicado."));
+
+        // 2. Validar que el nuevo tipo de sangre exista en el catálogo
+        var nuevoTipoSangre = tipoSangreRepository.findById(dto.getIdTipoSangre())
+                .orElseThrow(() -> new EntityNotFoundException("El tipo de sangre seleccionado no existe en el catálogo."));
+
+        // 3. Actualizar y guardar
+        expediente.setTipoSangre(nuevoTipoSangre);
+        
+        return expedienteRepository.save(expediente);
+    }
+
 }
