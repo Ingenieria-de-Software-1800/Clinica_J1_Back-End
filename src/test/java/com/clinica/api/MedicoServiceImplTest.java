@@ -13,11 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when; // Ajusta este import según el nombre real de tu clase
+import static org.mockito.Mockito.when; 
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.ObtenerMedicoDTO;
@@ -25,8 +27,10 @@ import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Models.PersonaModel;
+import com.clinica.api.Models.Enums.TurnoEnum;
 import com.clinica.api.Repository.MedicoRepository;
 import com.clinica.api.Services.MedicoServiceImpl;
+import com.clinica.api.Repository.EspecialidadRepository;
 
 @ExtendWith(MockitoExtension.class)
 class MedicoServiceImplTest {
@@ -34,8 +38,15 @@ class MedicoServiceImplTest {
     @Mock
     private MedicoRepository medicoRepository;
 
+    @Mock
+    private EspecialidadRepository especialidadRepository;
+
     @InjectMocks
     private MedicoServiceImpl medicoService;
+
+    // ==========================================
+    // PRUEBAS DE OBTENER MÉDICOS
+    // ==========================================
 
     @Test
     void obtenerTodosLosMedicos_ConDatos_RetornaListaMapeada() {
@@ -47,7 +58,6 @@ class MedicoServiceImplTest {
         EmpleadoModel empleado = new EmpleadoModel();
         empleado.setPersona(persona);
 
-        // Si tu modelo se llama EspecialidadModel, ajusta esta línea
         EspecialidadModel especialidad = new EspecialidadModel();
         especialidad.setNombreespecialidad("Psicología");
 
@@ -135,5 +145,76 @@ class MedicoServiceImplTest {
 
         assertEquals("No se encontró un perfil de médico asociado a este usuario.", excepcion.getMessage());
         verify(medicoRepository, times(1)).findByEmpleado_Usuario_CorreoInstitucional(correoMock);
+    }
+
+    // ==========================================
+    // PRUEBAS DE REGISTRO DE MÉDICO Y TURNOS
+    // ==========================================
+
+    @Test
+    void registrarMedicoAsociado_TurnoDiurno_AsignaHorarioMatutino() {
+        // Arrange
+        EmpleadoModel empleadoMock = new EmpleadoModel();
+        UUID idEsp = UUID.randomUUID();
+        
+        EspecialidadModel especialidadMock = new EspecialidadModel();
+        especialidadMock.setNombreespecialidad("Medicina General");
+        
+        when(especialidadRepository.findById(idEsp)).thenReturn(java.util.Optional.of(especialidadMock));
+
+        // Act
+        medicoService.registrarMedicoAsociado(empleadoMock, idEsp, TurnoEnum.DIURNO);
+
+        // Assert
+        ArgumentCaptor<MedicoModel> captor = ArgumentCaptor.forClass(MedicoModel.class);
+        verify(medicoRepository).save(captor.capture());
+        
+        MedicoModel medicoGuardado = captor.getValue();
+        assertEquals(LocalTime.of(7, 0), medicoGuardado.getHorainicio());
+        assertEquals(LocalTime.of(13, 0), medicoGuardado.getHorafin());
+        assertEquals(TurnoEnum.DIURNO, medicoGuardado.getTurno());
+        assertEquals(empleadoMock, medicoGuardado.getEmpleado());
+        assertEquals(especialidadMock, medicoGuardado.getEspecialidad());
+    }
+
+    @Test
+    void registrarMedicoAsociado_TurnoNocturno_AsignaHorarioVespertino() {
+        // Arrange
+        EmpleadoModel empleadoMock = new EmpleadoModel();
+        UUID idEsp = UUID.randomUUID();
+        
+        when(especialidadRepository.findById(idEsp)).thenReturn(java.util.Optional.of(new EspecialidadModel()));
+
+        // Act
+        medicoService.registrarMedicoAsociado(empleadoMock, idEsp, TurnoEnum.NOCTURNO);
+
+        // Assert
+        ArgumentCaptor<MedicoModel> captor = ArgumentCaptor.forClass(MedicoModel.class);
+        verify(medicoRepository).save(captor.capture());
+        
+        MedicoModel medicoGuardado = captor.getValue();
+        assertEquals(LocalTime.of(13, 0), medicoGuardado.getHorainicio());
+        assertEquals(LocalTime.of(19, 0), medicoGuardado.getHorafin());
+        assertEquals(TurnoEnum.NOCTURNO, medicoGuardado.getTurno());
+    }
+
+    @Test
+    void registrarMedicoAsociado_EspecialidadNoExiste_LanzaException() {
+        // Arrange
+        EmpleadoModel empleadoMock = new EmpleadoModel();
+        UUID idEsp = UUID.randomUUID();
+        
+        when(especialidadRepository.findById(idEsp)).thenReturn(java.util.Optional.empty());
+
+        // Act & Assert
+        jakarta.persistence.EntityNotFoundException excepcion = assertThrows(
+            jakarta.persistence.EntityNotFoundException.class, 
+            () -> medicoService.registrarMedicoAsociado(empleadoMock, idEsp, TurnoEnum.DIURNO)
+        );
+
+        assertEquals("La especialidad médica seleccionada no existe.", excepcion.getMessage());
+        
+        // Verificamos que jamás intente guardar el médico si la especialidad falla
+        verify(medicoRepository, times(0)).save(any(MedicoModel.class));
     }
 }

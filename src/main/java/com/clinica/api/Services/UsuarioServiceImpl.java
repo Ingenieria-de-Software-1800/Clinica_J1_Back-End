@@ -1,13 +1,12 @@
 package com.clinica.api.Services;
 
-
 import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.clinica.api.DTO.RegistroCompletoDTO; //  CORRECTO
+import com.clinica.api.DTO.RegistroCompletoDTO; // CORRECTO
 import com.clinica.api.Models.CargoModel;
 import com.clinica.api.Models.CentroModel;
 import com.clinica.api.Models.EmpleadoModel;
@@ -37,6 +36,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final EstudianteRepository estudianteRepository;
     private final EmpleadoRepository empleadoRepository;
     private final PasswordEncoder passwordEncoder;
+    
+    // AGREGADO: Inyección de la dependencia para mantener el Bajo Acoplamiento
+    private final MedicoService medicoService;
 
     @Override
     @Transactional
@@ -57,7 +59,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             throw new org.springframework.security.access.AccessDeniedException("Operación denegada: Sus credenciales no poseen permisos de creación.");
         }
 
-        // 2. VALIDACIÓN DE NO DUPLICIDAD
+        // 2. VALIDACIÓN DE NO DUPLICIDAD (Se mantiene igual)
         if (personaRepository.findByDni(dto.getDni()).isPresent()) {
             throw new IllegalArgumentException("Conflicto: Una persona ya se encuentra registrada con el DNI proveído.");
         }
@@ -99,7 +101,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             estudianteRepository.save(estudiante);
 
         } else {
-            // Manejo de perfiles de trabajo: Doctores, Recepcionista, Laboratorio
+            // Manejo de perfiles de trabajo: Medicos, Recepcionista, Laboratorio
             EmpleadoModel empleado = new EmpleadoModel();
             empleado.setPersona(persona); 
             empleado.setUsuario(usuario);
@@ -115,19 +117,33 @@ public class UsuarioServiceImpl implements UsuarioService {
                         .orElseThrow(() -> new IllegalArgumentException("No se detectó un ID de cargo válido ni equivalente automatizado para el rol: " + nombreRolDestino));
             }
             empleado.setCargo(cargo);
-            empleadoRepository.save(empleado);
+            
+            // Guardamos el empleado y lo capturamos en una variable para pasarlo al MedicoService
+            EmpleadoModel empleadoGuardado = empleadoRepository.save(empleado);
+
+            // ====================================================================
+            // INICIO LÓGICA AGREGADA: ORQUESTACIÓN DE REGISTRO CLÍNICO
+            // ====================================================================
+            if ("MEDICO".equalsIgnoreCase(cargo.getNombreCargo())) {
+                
+                // Validamos que el DTO incluya los datos de especialización
+                if (dto.getIdEspecialidad() == null || dto.getTurno() == null) {
+                    throw new IllegalArgumentException("Para registrar un Médico, es obligatorio seleccionar una Especialidad y un Turno.");
+                }
+
+                // Delegamos la creación al micro-dominio
+                medicoService.registrarMedicoAsociado(empleadoGuardado, dto.getIdEspecialidad(), dto.getTurno());
+            }
+            // ====================================================================
+            // FIN LÓGICA AGREGADA
+            // ====================================================================
         }
 
         return usuario;
     }
 
-
     @Override
     public List<UsuarioModel> obtenerTodosLosUsuarios(){
-
         return usuarioRepository.findAll();
-
     }
-
-
 }

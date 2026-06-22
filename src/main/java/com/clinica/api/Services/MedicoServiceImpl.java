@@ -7,7 +7,9 @@ import org.springframework.stereotype.Service;
 
 import com.clinica.api.DTO.MedicoAuthDTO;
 import com.clinica.api.DTO.ObtenerMedicoDTO;
+import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Repository.EspecialidadRepository;
 import com.clinica.api.Repository.MedicoRepository;
 
 import jakarta.transaction.Transactional;
@@ -18,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class MedicoServiceImpl implements MedicoService {
     
     private final MedicoRepository medicoRepository;
+    private final EspecialidadRepository especialidadRepository;
 
     @Override
     @Transactional
@@ -60,5 +63,29 @@ public class MedicoServiceImpl implements MedicoService {
 
         // 3. Retornamos el DTO
         return new MedicoAuthDTO(medico.getIdmedico(), nombreCompleto);
+    }
+
+    @Override
+    @Transactional
+    public void registrarMedicoAsociado(com.clinica.api.Models.EmpleadoModel empleado, java.util.UUID idEspecialidad, com.clinica.api.Models.Enums.TurnoEnum turno) {
+        
+        EspecialidadModel especialidad = especialidadRepository.findById(idEspecialidad)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("La especialidad médica seleccionada no existe."));
+
+        com.clinica.api.Models.MedicoModel nuevoMedico = new com.clinica.api.Models.MedicoModel();
+        nuevoMedico.setEmpleado(empleado);
+        nuevoMedico.setEspecialidad(especialidad);
+        nuevoMedico.setTurno(turno); // Guardamos "DIURNO" o "NOCTURNO" en la base de datos
+
+        // Regla de Negocio: Asignación automática de horarios
+        if (turno == com.clinica.api.Models.Enums.TurnoEnum.DIURNO) {
+            nuevoMedico.setHorainicio(java.time.LocalTime.of(7, 0));
+            nuevoMedico.setHorafin(java.time.LocalTime.of(13, 0));
+        } else if (turno == com.clinica.api.Models.Enums.TurnoEnum.NOCTURNO) {
+            nuevoMedico.setHorainicio(java.time.LocalTime.of(13, 0));
+            nuevoMedico.setHorafin(java.time.LocalTime.of(19, 0));
+        }
+
+        medicoRepository.save(nuevoMedico);
     }
 }
