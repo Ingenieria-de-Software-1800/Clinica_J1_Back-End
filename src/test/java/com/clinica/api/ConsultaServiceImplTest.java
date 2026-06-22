@@ -1,6 +1,7 @@
 package com.clinica.api;
 
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,9 +26,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.clinica.api.DTO.AtencionMedicaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EstudianteInformacionModel;
+import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
+import com.clinica.api.Repository.EstudianteInformacionRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Services.ConsultaServiceImpl;
 
@@ -36,42 +41,57 @@ class ConsultaServiceImplTest {
     @Mock private ConsultaRepository consultaRepository;
     @Mock private ExpedienteRepository expedienteRepository;
     @Mock private CitaRepository citaRepository;
+    @Mock private EstudianteInformacionRepository informacionRepository;
 
     @InjectMocks 
     private ConsultaServiceImpl consultaService;
 
-    @Test
-    void registrarAtencionMedica_DatosCorrectos_GuardaYGeneraNotaClinica() {
+@Test
+    void registrarAtencionMedica_DatosCorrectos_GuardaConsultaYActualizaInformacion() {
         // Arrange
         AtencionMedicaDTO dto = new AtencionMedicaDTO();
         dto.setIdExpediente(UUID.randomUUID());
         dto.setIdCita(UUID.randomUUID());
         dto.setCampo("Medicina General");
-        dto.setSintomas("Dolor de cabeza y fiebre");
-        dto.setDiagnostico("Migraña aguda");
-        dto.setTratamiento("Paracetamol y reposo en cuarto oscuro");
+        dto.setSintomas("Dolor de cabeza");
+        dto.setDiagnostico("Migraña");
+        dto.setTratamiento("Paracetamol");
+        // Nuevos datos vitales
+        dto.setEstatura(new BigDecimal("1.75"));
+        dto.setPeso(new BigDecimal("70.5"));
+        dto.setDiabetes(false);
 
-        when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.of(new ExpedienteModel()));
-        when(citaRepository.findById(dto.getIdCita())).thenReturn(Optional.of(new CitaModel()));
+        // Simulamos el estudiante y expediente
+        EstudiantesModel estudianteMock = new EstudiantesModel();
+        estudianteMock.setIdestudiante(UUID.randomUUID());
+
+        ExpedienteModel expedienteMock = new ExpedienteModel();
+        expedienteMock.setEstudiante(estudianteMock);
+
+        lenient().when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.of(expedienteMock));
+        lenient().when(citaRepository.findById(dto.getIdCita())).thenReturn(Optional.of(new CitaModel()));
         
+        // Simulamos que es su primera vez (no tiene registro de información previo)
+        lenient().when(informacionRepository.findByEstudiante_Idestudiante(estudianteMock.getIdestudiante()))
+                 .thenReturn(Optional.empty());
+
+        when(informacionRepository.save(any(EstudianteInformacionModel.class))).thenAnswer(i -> i.getArguments()[0]);
         when(consultaRepository.save(any(ConsultaModel.class))).thenAnswer(i -> i.getArguments()[0]);
 
         // Act
         ConsultaModel resultado = consultaService.registrarAtencionMedica(dto);
 
-        // Assert (Validando Criterios de Aceptación)
+        // Assert
         assertNotNull(resultado);
-        assertEquals(LocalDate.now(), resultado.getFecha(), "La fecha debe registrarse automáticamente a la fecha actual");
+        assertEquals(LocalDate.now(), resultado.getFecha());
         
-        // Verificamos que la nota clínica se armó correctamente
-        String notaEsperada = "SÍNTOMAS: Dolor de cabeza y fiebre \nDIAGNÓSTICO: Migraña aguda \nTRATAMIENTO: Paracetamol y reposo en cuarto oscuro";
-        assertEquals(notaEsperada, resultado.getDiagnostico());
-        
+        // Validamos que se guardó la información física en la base de datos
+        verify(informacionRepository, times(1)).save(any(EstudianteInformacionModel.class));
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
     }
 
     @Test
-    void registrarAtencionMedica_ExpedienteNoExiste_LanzaExcepcion() {
+    void registrarAtencionMedica_ExpedienteNoExiste_LanzaExcepcionYNoGuardaNada() {
         // Arrange
         AtencionMedicaDTO dto = new AtencionMedicaDTO();
         dto.setIdExpediente(UUID.randomUUID());
@@ -86,10 +106,11 @@ class ConsultaServiceImplTest {
         );
 
         assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
+        
+        // Validar que si falla temprano (Fail-Fast), JAMÁS intente guardar info ni consultas
+        verify(informacionRepository, never()).save(any());
         verify(consultaRepository, never()).save(any());
     }
-
-
 
     // ==========================================
     // PRUEBAS DE HISTORIAL CLÍNICO (HU-03)

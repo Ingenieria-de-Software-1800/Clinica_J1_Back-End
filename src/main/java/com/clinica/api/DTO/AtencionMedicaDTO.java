@@ -1,5 +1,6 @@
 package com.clinica.api.DTO;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotBlank;
@@ -30,4 +31,13 @@ public class AtencionMedicaDTO {
 
     @NotBlank(message = "Debe indicar el tratamiento a seguir.")
     private String tratamiento;
+
+    
+    private BigDecimal estatura;
+
+    
+    private BigDecimal peso;
+
+    
+    private Boolean diabetes;
 }
