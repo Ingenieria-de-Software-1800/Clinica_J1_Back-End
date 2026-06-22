@@ -1,6 +1,7 @@
 package com.clinica.api.Services;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,4 +55,35 @@ public class ConsultaServiceImpl implements ConsultaService {
         // 5. Guardar en Base de Datos
         return consultaRepository.save(nuevaConsulta);
     }
+
+
+    // Añade este método a tu clase ConsultaServiceImpl
+    @Override
+    @Transactional(readOnly = true) // readOnly mejora el rendimiento en consultas SELECT
+    public List<com.clinica.api.DTO.HistorialConsultaDTO> obtenerHistorialClinico(java.util.UUID idExpediente) {
+        
+        // 1. Validar que el expediente exista antes de hacer la búsqueda pesada
+        if (!expedienteRepository.existsById(idExpediente)) {
+            throw new IllegalArgumentException("El expediente indicado no existe en el sistema.");
+        }
+
+        // 2. Obtener la lista ordenada desde la base de datos
+        List<com.clinica.api.Models.ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+
+        // 3. Mapear de Modelos a DTOs
+        return consultas.stream().map(consulta -> {
+            
+            // Navegamos por las llaves foráneas para armar el nombre del médico
+            com.clinica.api.Models.PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
+            String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
+
+            return new com.clinica.api.DTO.HistorialConsultaDTO(
+                    consulta.getFecha(),
+                    consulta.getCampo(),
+                    consulta.getDiagnostico(),
+                    nombreCompleto
+            );
+        }).toList();
+    }
+
 }

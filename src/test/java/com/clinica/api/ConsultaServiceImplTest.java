@@ -6,8 +6,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,5 +87,90 @@ class ConsultaServiceImplTest {
 
         assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
         verify(consultaRepository, never()).save(any());
+    }
+
+
+
+    // ==========================================
+    // PRUEBAS DE HISTORIAL CLÍNICO (HU-03)
+    // ==========================================
+
+    @Test
+    void obtenerHistorialClinico_ConConsultas_RetornaListaTransformada() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        
+        // Armando el "Mock" del Médico (Navegación de relaciones)
+        com.clinica.api.Models.PersonaModel persona = new com.clinica.api.Models.PersonaModel();
+        persona.setPrimerNombre("Roberto");
+        persona.setPrimerApellido("Gomez");
+
+        com.clinica.api.Models.EmpleadoModel empleado = new com.clinica.api.Models.EmpleadoModel();
+        empleado.setPersona(persona);
+
+        com.clinica.api.Models.MedicoModel medico = new com.clinica.api.Models.MedicoModel();
+        medico.setEmpleado(empleado);
+
+        com.clinica.api.Models.CitaModel cita = new com.clinica.api.Models.CitaModel();
+        cita.setMedico(medico);
+
+        // Armando el "Mock" de la Consulta
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setFecha(LocalDate.of(2026, 5, 20));
+        consulta.setCampo("Psicología");
+        consulta.setDiagnostico("Estrés académico");
+        consulta.setCita(cita);
+
+        when(expedienteRepository.existsById(idExpediente)).thenReturn(true);
+        when(consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente))
+            .thenReturn(java.util.List.of(consulta));
+
+        // Act
+        java.util.List<com.clinica.api.DTO.HistorialConsultaDTO> resultado = consultaService.obtenerHistorialClinico(idExpediente);
+
+        // Assert
+        assertFalse(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertEquals(LocalDate.of(2026, 5, 20), resultado.get(0).getFecha());
+        assertEquals("Psicología", resultado.get(0).getAreaAtencion());
+        assertEquals("Estrés académico", resultado.get(0).getDiagnostico());
+        assertEquals("Roberto Gomez", resultado.get(0).getNombreMedico());
+        
+        verify(consultaRepository, times(1)).findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+    }
+
+    @Test
+    void obtenerHistorialClinico_SinConsultas_RetornaListaVacia() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        
+        when(expedienteRepository.existsById(idExpediente)).thenReturn(true);
+        when(consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente))
+            .thenReturn(java.util.Collections.emptyList());
+
+        // Act
+        java.util.List<com.clinica.api.DTO.HistorialConsultaDTO> resultado = consultaService.obtenerHistorialClinico(idExpediente);
+
+        // Assert
+        assertTrue(resultado.isEmpty(), "Un paciente nuevo debe retornar una lista vacía");
+        verify(consultaRepository, times(1)).findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+    }
+
+    @Test
+    void obtenerHistorialClinico_ExpedienteNoExiste_LanzaException() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        
+        when(expedienteRepository.existsById(idExpediente)).thenReturn(false);
+
+        // Act & Assert
+        IllegalArgumentException excepcion = assertThrows(
+            IllegalArgumentException.class, 
+            () -> consultaService.obtenerHistorialClinico(idExpediente)
+        );
+
+        assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
+        // Verificamos que jamás fue a la base de datos a buscar consultas si el expediente no existe
+        verify(consultaRepository, never()).findByExpediente_IdexpedienteOrderByFechaDesc(any());
     }
 }

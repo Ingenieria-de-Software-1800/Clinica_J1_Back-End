@@ -26,5 +26,6 @@ public class CentroController {
         return ResponseEntity.ok(centroService.obtenerTodosLosCentros());
     }
     
+    
 
 }
