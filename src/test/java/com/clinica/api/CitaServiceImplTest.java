@@ -171,3 +171,5 @@ class CitaServiceImplTest {
         verify(citaRepository, never()).save(any());
     }
 }
+//solo commit
+
