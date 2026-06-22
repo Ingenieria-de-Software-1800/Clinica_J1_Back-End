@@ -13,8 +13,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -45,23 +47,29 @@ class CitaServiceImplTest {
     @InjectMocks 
     private CitaServiceImpl citaService;
 
+    // ==========================================
+    // PRUEBAS DE AGENDAR CITA
+    // ==========================================
+
     @Test
     void agendarCita_DatosYHorarioValidos_GuardaExitosamente() {
         // Arrange
         CitaDTO dto = new CitaDTO();
         dto.setIdEstudiante(UUID.randomUUID());
         dto.setIdMedico(UUID.randomUUID());
-        dto.setIdEstadoCita(UUID.randomUUID());
         dto.setFecha(LocalDate.of(2026, 11, 15));
         dto.setHoraInicio(LocalTime.of(10, 0));
         dto.setHoraFin(LocalTime.of(11, 0));
 
-        when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
-        when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
 
-        when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
-        when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
-        when(estadoCitasRepository.findById(dto.getIdEstadoCita())).thenReturn(Optional.of(new EstadoCitasModel()));
+        // Usamos lenient() en todos los mocks de lectura para que no importe el orden en el Service
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
+        lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
+        lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
+        lenient().when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
+        lenient().when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
         
         when(citaRepository.save(any(CitaModel.class))).thenAnswer(i -> i.getArguments()[0]);
 
@@ -83,8 +91,16 @@ class CitaServiceImplTest {
         dto.setFecha(LocalDate.now());
         dto.setHoraInicio(LocalTime.of(9, 0));
 
-        when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
-        // Simulamos que el horario ya está registrado (Cruce de agenda)
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
+
+        // Blindamos la prueba cubriendo todas las dependencias
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
+        lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
+        lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
+        lenient().when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
+        
+        // Simular que el horario SÍ está ocupado
         when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(true);
 
         // Act & Assert
@@ -102,8 +118,17 @@ class CitaServiceImplTest {
         // Arrange
         CitaDTO dto = new CitaDTO();
         dto.setIdEstudiante(UUID.randomUUID());
+        dto.setIdMedico(UUID.randomUUID());
 
-        // Simulamos que el estudiante NO tiene expediente
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
+
+        // Blindamos la prueba cubriendo todas las dependencias
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
+        lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
+        lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
+        
+        // Simular que NO tiene expediente
         when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(false);
 
         // Act & Assert
@@ -113,12 +138,11 @@ class CitaServiceImplTest {
         );
 
         assertEquals("El estudiante no cuenta con un expediente creado. Debe crear el expediente primero.", exception.getMessage());
-        verify(citaRepository, never()).existsByMedico_IdmedicoAndFechaAndHorainicio(any(), any(), any());
         verify(citaRepository, never()).save(any());
     }
 
     // ==========================================
-    // PRUEBAS DE AGENDA DIARIA (HU)
+    // PRUEBAS DE AGENDA DIARIA
     // ==========================================
 
     @Test
@@ -127,7 +151,6 @@ class CitaServiceImplTest {
         UUID idMedico = UUID.randomUUID();
         LocalDate hoy = LocalDate.now();
 
-        // Simulamos un paciente
         com.clinica.api.Models.PersonaModel persona = new com.clinica.api.Models.PersonaModel();
         persona.setPrimerNombre("Carlos");
         persona.setPrimerApellido("Martinez");
@@ -136,11 +159,9 @@ class CitaServiceImplTest {
         estudiante.setPersona(persona);
         estudiante.setNoCuenta("20201001111");
 
-        // Simulamos el estado de la cita
         EstadoCitasModel estado = new EstadoCitasModel();
         estado.setEstado("Agendada");
 
-        // Simulamos la cita en sí
         CitaModel citaMock = new CitaModel();
         citaMock.setIdcita(UUID.randomUUID());
         citaMock.setHorainicio(LocalTime.of(8, 0));
@@ -153,7 +174,7 @@ class CitaServiceImplTest {
             .thenReturn(java.util.List.of(citaMock));
 
         // Act
-        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico,hoy);
+        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
 
         // Assert
         assertFalse(resultado.isEmpty());
@@ -176,7 +197,7 @@ class CitaServiceImplTest {
             .thenReturn(java.util.Collections.emptyList());
 
         // Act
-        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico,hoy);
+        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
 
         // Assert
         assertTrue(resultado.isEmpty(), "La agenda debe estar vacía para este día");

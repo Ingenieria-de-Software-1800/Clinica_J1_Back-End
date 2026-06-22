@@ -35,32 +35,34 @@ public class CitaServiceImpl implements CitaService {
     @Transactional
     public CitaModel agendarCita(CitaDTO dto) {
         
-        // 1. Criterio de Aceptación 2: Validar que el estudiante tenga un expediente
+        // 1. VALIDACIONES PRIMERO (Fail-Fast)
         if (!expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())) {
             throw new IllegalArgumentException("El estudiante no cuenta con un expediente creado. Debe crear el expediente primero.");
         }
 
-        // 2. Criterio de Aceptación 1: Validar cruce de horarios para el médico
+        // Ajusta el nombre de este método según cómo lo tengas en tu Repository (ej. con o sin exclusión de "Cancelada")
         if (citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())) {
             throw new IllegalStateException("Horario no disponible para este profesional");
         }
 
-        // 3. Buscar entidades foráneas
+        // 2. BÚSQUEDA DE DATOS (Solo llega aquí si pasó las validaciones)
+        EstadoCitasModel estadoInicial = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
+                .orElseThrow(() -> new IllegalStateException("Error interno: El estado 'Agendado' no existe en el catálogo de la base de datos."));
+
         EstudiantesModel estudiante = estudianteRepository.findById(dto.getIdEstudiante())
                 .orElseThrow(() -> new IllegalArgumentException("El estudiante indicado no existe."));
+        
         MedicoModel medico = medicoRepository.findById(dto.getIdMedico())
                 .orElseThrow(() -> new IllegalArgumentException("El profesional indicado no existe."));
-        EstadoCitasModel estadoCita = estadoCitasRepository.findById(dto.getIdEstadoCita())
-                .orElseThrow(() -> new IllegalArgumentException("El estado de cita indicado no existe."));
 
-        // 4. Mapear y guardar
+        // 3. GUARDADO
         CitaModel nuevaCita = new CitaModel();
         nuevaCita.setEstudiante(estudiante);
         nuevaCita.setMedico(medico);
         nuevaCita.setFecha(dto.getFecha());
         nuevaCita.setHorainicio(dto.getHoraInicio());
         nuevaCita.setHorafin(dto.getHoraFin());
-        nuevaCita.setEstadoCita(estadoCita);
+        nuevaCita.setEstadoCita(estadoInicial);
 
         return citaRepository.save(nuevaCita);
     }
