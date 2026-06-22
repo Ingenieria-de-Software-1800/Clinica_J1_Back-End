@@ -58,6 +58,7 @@ public class CitaController {
         }
     }
 
+    /**
     @RequestMapping(value = "/reprogramar/{idCita}", method = RequestMethod.PUT)
     public ResponseEntity<?> reprogramarCita(@PathVariable UUID idCita, 
         @Valid @RequestBody ReprogramarCitaDTO dto) {
@@ -74,6 +75,7 @@ public class CitaController {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
+    **/
 }
 
 
