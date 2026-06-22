@@ -221,4 +221,84 @@ class CitaServiceImplTest {
         assertEquals("El identificador del médico no es válido.", excepcion.getMessage());
         verify(citaRepository, never()).findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(any(), any());
     }
+
+    // ==========================================
+    // PRUEBAS DE CANCELACIÓN DE CITAS (HU)
+    // ==========================================
+
+    @Test
+    void cancelarCita_DatosValidos_CambiaEstadoYRegistraMotivo() {
+        // Arrange
+        UUID idCita = UUID.randomUUID();
+        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        dto.setMotivo("El estudiante tiene un cruce de examen a esa hora.");
+
+        EstadoCitasModel estadoActual = new EstadoCitasModel();
+        estadoActual.setEstado("Agendado");
+
+        CitaModel citaMock = new CitaModel();
+        citaMock.setIdcita(idCita);
+        citaMock.setEstadoCita(estadoActual);
+
+        EstadoCitasModel estadoCancelado = new EstadoCitasModel();
+        estadoCancelado.setEstado("Cancelada");
+
+        when(citaRepository.findById(idCita)).thenReturn(Optional.of(citaMock));
+        when(estadoCitasRepository.findByEstadoIgnoreCase("Cancelada")).thenReturn(Optional.of(estadoCancelado));
+        when(citaRepository.save(any(CitaModel.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        // Act
+        CitaModel resultado = citaService.cancelarCita(idCita, dto);
+
+        // Assert
+        assertNotNull(resultado);
+        assertEquals("Cancelada", resultado.getEstadoCita().getEstado());
+        assertEquals("El estudiante tiene un cruce de examen a esa hora.", resultado.getMotivocancelacion());
+        verify(citaRepository, times(1)).save(any(CitaModel.class));
+    }
+
+    @Test
+    void cancelarCita_CitaYaCancelada_LanzaIllegalStateException() {
+        // Arrange
+        UUID idCita = UUID.randomUUID();
+        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        dto.setMotivo("Re-cancelación");
+
+        EstadoCitasModel estadoCancelado = new EstadoCitasModel();
+        estadoCancelado.setEstado("Cancelada");
+
+        CitaModel citaMock = new CitaModel();
+        citaMock.setIdcita(idCita);
+        citaMock.setEstadoCita(estadoCancelado); // Ya está cancelada internamente
+
+        when(citaRepository.findById(idCita)).thenReturn(Optional.of(citaMock));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+            IllegalStateException.class, 
+            () -> citaService.cancelarCita(idCita, dto)
+        );
+
+        assertEquals("La cita ya se encuentra cancelada en el sistema.", exception.getMessage());
+        verify(citaRepository, never()).save(any(CitaModel.class));
+    }
+
+    @Test
+    void cancelarCita_CitaNoExiste_LanzaIllegalArgumentException() {
+        // Arrange
+        UUID idCita = UUID.randomUUID();
+        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        dto.setMotivo("Cita fantasma");
+
+        when(citaRepository.findById(idCita)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class, 
+            () -> citaService.cancelarCita(idCita, dto)
+        );
+
+        assertEquals("La cita médica indicada no existe.", exception.getMessage());
+        verify(citaRepository, never()).save(any(CitaModel.class));
+    }
 }
