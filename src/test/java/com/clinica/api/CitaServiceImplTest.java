@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import static org.mockito.Mockito.lenient;
@@ -63,12 +64,12 @@ class CitaServiceImplTest {
         EstadoCitasModel estadoAgendado = new EstadoCitasModel();
         estadoAgendado.setEstado("Agendado");
 
-        // Usamos lenient() para que Mockito no se queje si el orden de tu Service varía
+        // Usamos lenient() en todos los mocks de lectura para que no importe el orden en el Service
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
         lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
         lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
         lenient().when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
         lenient().when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
-        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Agendado")).thenReturn(Optional.of(estadoAgendado));
         
         when(citaRepository.save(any(CitaModel.class))).thenAnswer(i -> i.getArguments()[0]);
 
@@ -90,11 +91,16 @@ class CitaServiceImplTest {
         dto.setFecha(LocalDate.now());
         dto.setHoraInicio(LocalTime.of(9, 0));
 
-        // Le enseñamos al test que los IDs SÍ existen, para que pueda llegar a validar el choque de horario
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
+
+        // Blindamos la prueba cubriendo todas las dependencias
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
         lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
         lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
         lenient().when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
         
+        // Simular que el horario SÍ está ocupado
         when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(true);
 
         // Act & Assert
@@ -114,10 +120,15 @@ class CitaServiceImplTest {
         dto.setIdEstudiante(UUID.randomUUID());
         dto.setIdMedico(UUID.randomUUID());
 
-        // Le enseñamos al test que los IDs SÍ existen, para que pueda llegar a validar el expediente
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
+
+        // Blindamos la prueba cubriendo todas las dependencias
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase(anyString())).thenReturn(Optional.of(estadoAgendado));
         lenient().when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
         lenient().when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
         
+        // Simular que NO tiene expediente
         when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(false);
 
         // Act & Assert
@@ -159,7 +170,6 @@ class CitaServiceImplTest {
         citaMock.setEstadoCita(estado);
 
         when(medicoRepository.existsById(idMedico)).thenReturn(true);
-        // Aquí estaba el error de UnfinishedStubbing, ya fue eliminado limpiamente.
         when(citaRepository.findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(idMedico, hoy))
             .thenReturn(java.util.List.of(citaMock));
 
