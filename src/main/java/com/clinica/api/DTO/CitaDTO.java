@@ -26,6 +26,5 @@ public class CitaDTO {
     @NotNull(message = "La hora de fin es obligatoria")
     private LocalTime horaFin;
 
-    @NotNull(message = "El estado inicial de la cita es obligatorio")
-    private UUID idEstadoCita;
+    
 }
