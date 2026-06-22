@@ -3,8 +3,12 @@ package com.clinica.api.Models;
 import java.time.LocalTime;
 import java.util.UUID;
 
+import com.clinica.api.Models.Enums.TurnoEnum;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -43,6 +47,10 @@ private LocalTime horainicio;
 
 @Column(name = "horafin", nullable = false)
 private LocalTime horafin;
+
+@Enumerated(EnumType.STRING)
+@Column(name = "turno", length = 20, nullable = false)
+    private TurnoEnum turno;
 
 
 

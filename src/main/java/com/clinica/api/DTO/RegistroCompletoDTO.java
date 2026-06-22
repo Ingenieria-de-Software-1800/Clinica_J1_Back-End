@@ -2,6 +2,8 @@ package com.clinica.api.DTO;
 
 import java.util.UUID;
 
+import com.clinica.api.Models.Enums.TurnoEnum;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -46,5 +48,7 @@ public class RegistroCompletoDTO {
 
     // Campos condicionales para el Perfil de Empleado (Si aplica asignación externa)
     private UUID idCargo;
+    private UUID idEspecialidad;
+    private TurnoEnum turno; // El front-end enviará "DIURNO" o "NOCTURNO"
     
 }
