@@ -298,7 +298,8 @@ class CitaServiceImplTest {
             () -> citaService.cancelarCita(idCita, dto)
         );
 
-        assertEquals("La cita médica indicada no existe.", exception.getMessage());
+        // CORRECCIÓN: "especificada" en lugar de "indicada"
+        assertEquals("La cita médica especificada no existe.", exception.getMessage());
         verify(citaRepository, never()).save(any(CitaModel.class));
     }
 }
