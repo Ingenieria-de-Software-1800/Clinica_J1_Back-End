@@ -51,17 +51,23 @@ class CitaServiceImplTest {
         CitaDTO dto = new CitaDTO();
         dto.setIdEstudiante(UUID.randomUUID());
         dto.setIdMedico(UUID.randomUUID());
-        dto.setIdEstadoCita(UUID.randomUUID());
+        // Se elimina la asignación de idEstadoCita porque ahora la lógica lo busca automáticamente
         dto.setFecha(LocalDate.of(2026, 11, 15));
         dto.setHoraInicio(LocalTime.of(10, 0));
         dto.setHoraFin(LocalTime.of(11, 0));
+
+        // Creamos el mock del estado que el servicio buscará
+        EstadoCitasModel estadoAgendado = new EstadoCitasModel();
+        estadoAgendado.setEstado("Agendado");
 
         when(expedienteRepository.existsByEstudianteIdestudiante(dto.getIdEstudiante())).thenReturn(true);
         when(citaRepository.existsByMedico_IdmedicoAndFechaAndHorainicio(dto.getIdMedico(), dto.getFecha(), dto.getHoraInicio())).thenReturn(false);
 
         when(estudianteRepository.findById(dto.getIdEstudiante())).thenReturn(Optional.of(new EstudiantesModel()));
         when(medicoRepository.findById(dto.getIdMedico())).thenReturn(Optional.of(new MedicoModel()));
-        when(estadoCitasRepository.findById(dto.getIdEstadoCita())).thenReturn(Optional.of(new EstadoCitasModel()));
+        
+        // Se actualiza el mock para usar el nuevo método de búsqueda por nombre
+        when(estadoCitasRepository.findByEstadoIgnoreCase("Agendado")).thenReturn(Optional.of(estadoAgendado));
         
         when(citaRepository.save(any(CitaModel.class))).thenAnswer(i -> i.getArguments()[0]);
 
@@ -71,6 +77,7 @@ class CitaServiceImplTest {
         // Assert
         assertNotNull(resultado);
         assertEquals(LocalTime.of(10, 0), resultado.getHorainicio());
+        assertEquals("Agendado", resultado.getEstadoCita().getEstado());
         verify(citaRepository, times(1)).save(any(CitaModel.class));
     }
 
