@@ -208,4 +208,73 @@ class ExpedienteServiceImplTest {
 
         assertEquals("No se encontraron expedientes que coincidan con la búsqueda.", exception.getMessage());
     }
+
+
+    // ==========================================
+    // PRUEBAS DE ACTUALIZAR TIPO DE SANGRE
+    // ==========================================
+
+    @Test
+    void actualizarTipoSangre_DatosValidos_ActualizaYGuardaExitosamente() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        dto.setIdTipoSangre(UUID.randomUUID());
+
+        ExpedienteModel expedienteMock = new ExpedienteModel();
+        com.clinica.api.Models.TiposDeSangreModel nuevaSangreMock = new com.clinica.api.Models.TiposDeSangreModel();
+        nuevaSangreMock.setTipoSangre("O+"); // Ajusta al nombre real de tu campo si es distinto
+
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(expedienteMock));
+        when(tipoSangreRepository.findById(dto.getIdTipoSangre())).thenReturn(Optional.of(nuevaSangreMock));
+        
+        when(expedienteRepository.save(any(ExpedienteModel.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        // Act
+        ExpedienteModel resultado = expedienteService.actualizarTipoSangre(idExpediente, dto);
+
+        // Assert
+        assertNotNull(resultado);
+        assertEquals("O+", resultado.getTipoSangre().getTipoSangre());
+        verify(expedienteRepository, times(1)).save(any(ExpedienteModel.class));
+    }
+
+    @Test
+    void actualizarTipoSangre_ExpedienteNoExiste_LanzaException() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        EntityNotFoundException exception = assertThrows(
+            EntityNotFoundException.class, 
+            () -> expedienteService.actualizarTipoSangre(idExpediente, dto)
+        );
+
+        assertEquals("No se encontró el expediente médico indicado.", exception.getMessage());
+        verify(tipoSangreRepository, never()).findById(any());
+        verify(expedienteRepository, never()).save(any());
+    }
+
+    @Test
+    void actualizarTipoSangre_TipoSangreNoExiste_LanzaException() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        dto.setIdTipoSangre(UUID.randomUUID());
+
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(new ExpedienteModel()));
+        when(tipoSangreRepository.findById(dto.getIdTipoSangre())).thenReturn(Optional.empty());
+
+        // Act & Assert
+        EntityNotFoundException exception = assertThrows(
+            EntityNotFoundException.class, 
+            () -> expedienteService.actualizarTipoSangre(idExpediente, dto)
+        );
+
+        assertEquals("El tipo de sangre seleccionado no existe en el catálogo.", exception.getMessage());
+        verify(expedienteRepository, never()).save(any());
+    }
 }

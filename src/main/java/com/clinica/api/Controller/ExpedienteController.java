@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,4 +47,19 @@ public class ExpedienteController {
         return ResponseEntity.ok(expedientes);
 
     }
+
+    @PatchMapping("/{idExpediente}/tipo-sangre")
+    public ResponseEntity<?> actualizarTipoSangre(
+            @PathVariable java.util.UUID idExpediente,
+            @Valid @RequestBody com.clinica.api.DTO.ActualizarTipoSangreDTO dto) {
+        try {
+            ExpedienteModel expedienteActualizado = expedienteService.actualizarTipoSangre(idExpediente, dto);
+            return ResponseEntity.ok(expedienteActualizado);
+            
+        } catch (jakarta.persistence.EntityNotFoundException e) {
+            // Retorna 404 Not Found si el expediente o la sangre no existen
+            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+    }
+
 }

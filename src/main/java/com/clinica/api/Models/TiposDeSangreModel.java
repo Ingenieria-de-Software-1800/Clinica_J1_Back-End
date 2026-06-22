@@ -24,7 +24,7 @@ public class TiposDeSangreModel {
     @Column(name = "idtiposangre", nullable = false, updatable = false)
     private UUID idTipoSangre;
 
-    @Column(name = "tiposangre", length = 100, nullable = false)
+    @Column(name = "tiposangre", length = 100)
     private String tipoSangre;
 
 
