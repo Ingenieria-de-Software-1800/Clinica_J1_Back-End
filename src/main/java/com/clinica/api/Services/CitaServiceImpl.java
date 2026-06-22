@@ -1,10 +1,15 @@
 package com.clinica.api.Services;
 
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.DTO.CancelarCitaDTO;
 import com.clinica.api.DTO.CitaDTO;
+import com.clinica.api.DTO.ReprogramarCitaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EstadoCitasModel;
 import com.clinica.api.Models.EstudiantesModel;
@@ -59,5 +64,60 @@ public class CitaServiceImpl implements CitaService {
         nuevaCita.setEstadoCita(estadoCita);
 
         return citaRepository.save(nuevaCita);
+    }
+
+    @Override
+    public CitaModel cancelarCita(UUID idCita, CancelarCitaDTO dto) {
+        
+        CitaModel cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new IllegalArgumentException("La cita indicada no existe."));
+
+                if ("Cancelada".equalsIgnoreCase(cita.getEstadoCita().getEstado())) {
+                    throw new IllegalStateException("La cita ya se encuentra cancelada.");
+                }
+                EstadoCitasModel estadoCancelada = estadoCitasRepository.findAll().stream()
+                        .filter(e -> "Cancelada".equalsIgnoreCase(e.getEstado()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException("El estado 'Cancelada' no está definido en el sistema."));
+
+                        cita.setEstadoCita(estadoCancelada);
+                        cita.setMotivoCancelacion(dto.getMotivoCancelacion());
+                        cita.setFechaCancelacion(LocalDateTime.now());
+                        return citaRepository.save(cita);
+        
+    }
+    @Override
+        public CitaModel reprogramarCita(UUID idCita, ReprogramarCitaDTO dto) {
+                CitaModel cita = citaRepository.findById(idCita)
+                        .orElseThrow(() -> new IllegalArgumentException("La cita indicada no existe."));
+        
+                if ("Cancelada".equalsIgnoreCase(cita.getEstadoCita().getEstado())) {
+                throw new IllegalStateException("No se puede reprogramar una cita cancelada.");
+                }
+        
+                if (citaRepository.existeConflictoReprogramacionCita(
+                        cita.getMedico().getIdmedico(), dto.getNuevaFecha(), dto.getNuevaHoraInicio(), idCita)) {
+                        throw new IllegalStateException("El nuevo horario propuesto no está disponible para este profesional.");
+                }
+                MedicoModel medico = medicoRepository.findById(cita.getMedico().getIdmedico())
+                        .orElseThrow(() -> new IllegalArgumentException("El profesional asociado a la cita no existe."));
+        
+                 EstadoCitasModel estadoReprogramada = estadoCitasRepository.findAll().stream()
+                        .filter(e -> "Reprogramada".equalsIgnoreCase(e.getEstado()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException("El estado 'Reprogramada' no está definido en el sistema."));  
+
+                cita.setMedico(medico);
+                cita.setFecha(dto.getNuevaFecha());
+                cita.setHorainicio(dto.getNuevaHoraInicio());
+                cita.setHorafin(dto.getNuevaHoraFin());
+                cita.setEstadoCita(estadoReprogramada);
+                cita.setMotivoCancelacion(null);
+                cita.setFechaCancelacion(null);
+
+        
+                return citaRepository.save(cita);
+
+        
     }
 }

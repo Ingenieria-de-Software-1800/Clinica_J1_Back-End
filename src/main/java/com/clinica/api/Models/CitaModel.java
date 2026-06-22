@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -45,4 +46,12 @@ public class CitaModel {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idestadocita", referencedColumnName = "idestadocita", nullable = false)
     private EstadoCitasModel estadoCita;
+
+     @Column(name = "motivo_cancelacion", columnDefinition = "TEXT")
+    private String motivoCancelacion;
+
+    // null si la cita no ha sido cancelada
+    @Column(name = "fecha_cancelacion")
+    private LocalDateTime fechaCancelacion;
+
 }
