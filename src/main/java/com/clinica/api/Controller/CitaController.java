@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,6 +66,20 @@ public class CitaController {
         }
     }
 
+
+    @PatchMapping("/{idCita}/cancelar")
+    public ResponseEntity<?> cancelarCita(
+            @PathVariable java.util.UUID idCita,
+            @jakarta.validation.Valid @RequestBody com.clinica.api.DTO.CancelarCitaDTO dto) {
+        try {
+            CitaModel citaCancelada = citaService.cancelarCita(idCita, dto);
+            return ResponseEntity.ok(citaCancelada);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.BAD_REQUEST);
+        } catch (IllegalStateException e) {
+            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.CONFLICT);
+        }
+    }
 }
 
 

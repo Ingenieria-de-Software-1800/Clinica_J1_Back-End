@@ -96,4 +96,29 @@ public class CitaServiceImpl implements CitaService {
         }).toList();
     }
 
+
+    @Override
+    @Transactional
+    public CitaModel cancelarCita(java.util.UUID idCita, com.clinica.api.DTO.CancelarCitaDTO dto) {
+        
+        // 1. Buscar la cita existente
+        CitaModel cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new IllegalArgumentException("La cita médica especificada no existe."));
+
+        // 2. Validar que la cita no esté cancelada previamente
+        if ("Cancelada".equalsIgnoreCase(cita.getEstadoCita().getEstado())) {
+            throw new IllegalStateException("La cita ya se encuentra cancelada en el sistema.");
+        }
+
+        // 3. Buscar el estado 'Cancelada' en el catálogo correspondiente
+        EstadoCitasModel estadoCancelado = estadoCitasRepository.findByEstadoIgnoreCase("Cancelada")
+                .orElseThrow(() -> new IllegalStateException("Error de configuración: El estado 'Cancelada' no existe en la base de datos."));
+
+        // 4. Actualizar el estado y registrar el motivo de la cancelación
+        cita.setEstadoCita(estadoCancelado);
+        cita.setMotivocancelacion(dto.getMotivo());
+
+        return citaRepository.save(cita);
+    }
+
 }
