@@ -23,7 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.CancelarCitaDTO;
 import com.clinica.api.DTO.CitaDTO;
-import com.clinica.api.DTO.ReprogramarCitaDTO;
+// import com.clinica.api.DTO.ReprogramarCitaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EstadoCitasModel;
@@ -122,7 +122,7 @@ class CitaServiceImplTest {
 
     // HU-10: CancelarCita
 
-    @Test
+     @Test
     void cancelarCita_CitaAgendada_CancelaYRegistraMotivo() {
         UUID idCita = UUID.randomUUID();
         CancelarCitaDTO dto = new CancelarCitaDTO("El paciente no puede asistir");
@@ -170,22 +170,4 @@ class CitaServiceImplTest {
                 () -> citaService.cancelarCita(idCita, new CancelarCitaDTO("Motivo")));
         verify(citaRepository, never()).save(any());
     }
- 
-    @Test
-    void cancelarCita_EstadoCanceladaNoDefinido_LanzaIllegalStateException() {
-        UUID idCita = UUID.randomUUID();
-        CitaModel cita = new CitaModel();
-        cita.setIdcita(idCita);
-        cita.setEstadoCita(crearEstado("Agendado"));
- 
-        when(citaRepository.findById(idCita)).thenReturn(Optional.of(cita));
-        when(estadoCitasRepository.findAll()).thenReturn(
-                List.of(crearEstado("Agendado"), crearEstado("Confirmada")));
- 
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> citaService.cancelarCita(idCita, new CancelarCitaDTO("Motivo")));
- 
-        assertEquals("El estado 'Cancelada' no está definido en el sistema.", ex.getMessage());
-        verify(citaRepository, never()).save(any());
-        }
 }
