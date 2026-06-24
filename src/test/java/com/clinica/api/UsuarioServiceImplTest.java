@@ -20,14 +20,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import com.clinica.api.DTO.RegistroCompletoDTO;
 import com.clinica.api.DTO.ExpedienteDTO;
+import com.clinica.api.DTO.RegistroCompletoDTO;
 import com.clinica.api.Models.CentroModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Models.RolModel;
 import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.CargoRepository;
 import com.clinica.api.Repository.CentroRepository;
+import com.clinica.api.Repository.EmpleadoRepository;
 import com.clinica.api.Repository.EstudianteRepository;
 import com.clinica.api.Repository.PersonaRepository;
 import com.clinica.api.Repository.RolRepository;
@@ -35,8 +37,6 @@ import com.clinica.api.Repository.UsuarioRepository;
 import com.clinica.api.Services.ExpedienteService;
 import com.clinica.api.Services.MedicoService;
 import com.clinica.api.Services.UsuarioServiceImpl;
-import com.clinica.api.Repository.CargoRepository;
-import com.clinica.api.Repository.EmpleadoRepository;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceImplTest {
@@ -47,7 +47,6 @@ class UsuarioServiceImplTest {
     @Mock private CentroRepository centroRepository;
     @Mock private EstudianteRepository estudianteRepository;
     
-    // Mocks agregados para que la inyección de dependencias esté completa
     @Mock private CargoRepository cargoRepository;
     @Mock private EmpleadoRepository empleadoRepository;
     @Mock private PasswordEncoder passwordEncoder;
@@ -60,7 +59,6 @@ class UsuarioServiceImplTest {
 
     @Test
     void recepcionistaIntentaRegistrarDoctor_LanzaExcepcion() {
-        // Generamos un UUID falso para la prueba
         UUID idRolDoctor = UUID.randomUUID();
 
         RegistroCompletoDTO dto = new RegistroCompletoDTO();
@@ -91,7 +89,6 @@ class UsuarioServiceImplTest {
         rolEstudiante.setNombrerol("ESTUDIANTES");
         when(rolRepository.findById(idRolEstudiante)).thenReturn(Optional.of(rolEstudiante));
 
-        // Simulamos que la base de datos ya encontró a alguien con ese DNI
         when(personaRepository.findByDni("0801199912345")).thenReturn(Optional.of(new PersonaModel()));
 
         IllegalArgumentException excepcion = assertThrows(
@@ -104,11 +101,10 @@ class UsuarioServiceImplTest {
 
     @Test
     void recepcionistaRegistraEstudiante_ProcesoExitoso() {
-        // Generamos UUIDs falsos
         UUID idRolEstudiante = UUID.randomUUID();
         UUID idCentro = UUID.randomUUID();
 
-        // 1. Arrange: Preparamos los datos
+        // 1. Arrange
         RegistroCompletoDTO dto = new RegistroCompletoDTO();
         dto.setIdRol(idRolEstudiante);
         dto.setDni("0801200012345");
@@ -117,7 +113,7 @@ class UsuarioServiceImplTest {
         dto.setIdCentro(idCentro);
         dto.setNoCuenta("20231000000");
         dto.setCarrera("Ingeniería en Sistemas");
-        dto.setIdTipoSangre(null); // Probamos de una vez la tolerancia a nulos
+        dto.setIdTipoSangre(null); 
         
         RolModel rolEstudiante = new RolModel();
         rolEstudiante.setNombrerol("ESTUDIANTES");
@@ -125,7 +121,6 @@ class UsuarioServiceImplTest {
         CentroModel centro = new CentroModel();
         centro.setIdcentro(idCentro);
 
-        // Entrenamos los mocks básicos
         when(rolRepository.findById(idRolEstudiante)).thenReturn(Optional.of(rolEstudiante));
         when(personaRepository.findByDni(anyString())).thenReturn(Optional.empty());
         when(usuarioRepository.findByCorreoInstitucional(anyString())).thenReturn(Optional.empty());
@@ -135,22 +130,21 @@ class UsuarioServiceImplTest {
         when(usuarioRepository.save(any())).thenAnswer(i -> i.getArguments()[0]);
         when(centroRepository.findById(idCentro)).thenReturn(Optional.of(centro));
 
-        // ESTO ES CLAVE: Simulamos que al guardarse, el estudiante obtiene un ID asignado por la base de datos
+        // CORRECCIÓN: Enseñamos al mock a responder a saveAndFlush en lugar de solo save
         EstudiantesModel estudianteGuardado = new EstudiantesModel();
         estudianteGuardado.setIdestudiante(UUID.randomUUID());
-        when(estudianteRepository.save(any())).thenReturn(estudianteGuardado);
+        when(estudianteRepository.saveAndFlush(any())).thenReturn(estudianteGuardado);
 
-        // 2. Act: Ejecutamos el método
+        // 2. Act
         UsuarioModel resultado = usuarioService.RegistrarPerfilCompleto(dto, "RECEPCIONISTA");
 
-        // 3. Assert: Verificamos
+        // 3. Assert
         assertNotNull(resultado);
         assertEquals("estudiante@unah.hn", resultado.getCorreoInstitucional());
         
-        // Verificamos que se haya guardado el estudiante
-        verify(estudianteRepository, times(1)).save(any(EstudiantesModel.class));
+        // CORRECCIÓN: Verificamos que se haya llamado a saveAndFlush
+        verify(estudianteRepository, times(1)).saveAndFlush(any(EstudiantesModel.class));
         
-        // Verificamos que el UsuarioService orquestó correctamente la creación del expediente
         verify(expedienteService, times(1)).registrarExpediente(any(ExpedienteDTO.class));
     }
 }

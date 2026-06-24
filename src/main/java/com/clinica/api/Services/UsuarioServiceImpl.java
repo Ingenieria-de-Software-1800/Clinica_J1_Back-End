@@ -102,7 +102,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             estudiante.setCarrera(dto.getCarrera());
             
             // MODIFICACIÓN 2: Guardamos al estudiante y orquestamos la creación de su expediente
-            EstudiantesModel estudianteGuardado = estudianteRepository.save(estudiante);
+            EstudiantesModel estudianteGuardado = estudianteRepository.saveAndFlush(estudiante);
 
             com.clinica.api.DTO.ExpedienteDTO expDto = new com.clinica.api.DTO.ExpedienteDTO();
             expDto.setIdEstudiante(estudianteGuardado.getIdestudiante());

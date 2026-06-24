@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -47,6 +48,9 @@ public class EstudiantesModel {
 
     @Column(name = "carrera", length = 100, nullable = false)
     private String carrera;
+
+    @OneToOne(mappedBy = "estudiante", cascade = CascadeType.ALL, fetch = jakarta.persistence.FetchType.LAZY)
+    private EstudianteInformacionModel estudianteInformacion;
     
 }
 /*		CAMPOS DE TABLA
