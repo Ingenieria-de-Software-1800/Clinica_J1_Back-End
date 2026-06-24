@@ -32,7 +32,7 @@ public class ExpedienteModel {
     private EstudiantesModel estudiante;
 
     @ManyToOne
-    @JoinColumn(name = "idtiposangre", nullable = false)
+    @JoinColumn(name = "idtiposangre", nullable = true)
     private TiposDeSangreModel tipoSangre;
 
     @Column(columnDefinition = "TEXT")
