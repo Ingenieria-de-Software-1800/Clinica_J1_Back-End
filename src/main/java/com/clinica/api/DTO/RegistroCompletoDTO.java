@@ -50,5 +50,5 @@ public class RegistroCompletoDTO {
     private UUID idCargo;
     private UUID idEspecialidad;
     private TurnoEnum turno; // El front-end enviará "DIURNO" o "NOCTURNO"
-    
+    private UUID idTipoSangre;//tipo de sangreas
 }

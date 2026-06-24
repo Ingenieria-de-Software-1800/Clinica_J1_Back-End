@@ -37,8 +37,10 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final EmpleadoRepository empleadoRepository;
     private final PasswordEncoder passwordEncoder;
     
-    // AGREGADO: Inyección de la dependencia para mantener el Bajo Acoplamiento
     private final MedicoService medicoService;
+    
+    // MODIFICACIÓN 1: Inyección del micro-dominio de expedientes
+    private final ExpedienteService expedienteService; 
 
     @Override
     @Transactional
@@ -98,7 +100,15 @@ public class UsuarioServiceImpl implements UsuarioService {
             estudiante.setCentro(centro);
             estudiante.setNoCuenta(dto.getNoCuenta());
             estudiante.setCarrera(dto.getCarrera());
-            estudianteRepository.save(estudiante);
+            
+            // MODIFICACIÓN 2: Guardamos al estudiante y orquestamos la creación de su expediente
+            EstudiantesModel estudianteGuardado = estudianteRepository.save(estudiante);
+
+            com.clinica.api.DTO.ExpedienteDTO expDto = new com.clinica.api.DTO.ExpedienteDTO();
+            expDto.setIdEstudiante(estudianteGuardado.getIdestudiante());
+            expDto.setIdTipoSangre(dto.getIdTipoSangre()); // Puede ir nulo, el ExpedienteService ya está listo para tolerarlo
+            
+            expedienteService.registrarExpediente(expDto);
 
         } else {
             // Manejo de perfiles de trabajo: Medicos, Recepcionista, Laboratorio

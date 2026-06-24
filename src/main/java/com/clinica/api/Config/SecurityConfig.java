@@ -81,7 +81,7 @@ public class SecurityConfig {
         ));
         
         // Permitimos todos los métodos HTTP necesarios para un CRUD
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         
         // Permitimos que el frontend envíe encabezados especiales (vital para mandar el 'Authorization: Bearer <token>')
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Origin", "Accept"));
