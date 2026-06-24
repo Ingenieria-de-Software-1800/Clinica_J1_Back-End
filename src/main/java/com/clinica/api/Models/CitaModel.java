@@ -18,6 +18,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Entity
 // Agregamos la restricción única requerida por la HU-08 para evitar choques de horario
 @Table(name = "citas", schema = "expedientes", uniqueConstraints = {
