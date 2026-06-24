@@ -16,6 +16,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Entity
 @Table(name = "estudiantes_informacion", schema = "expedientes")
 @Data
@@ -29,6 +31,7 @@ public class EstudianteInformacionModel {
     private UUID idEstudianteInformacion;
 
     // Relación con EstudiantesModel
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idestudiante", referencedColumnName = "idestudiante", nullable = false)
     private EstudiantesModel estudiante;
