@@ -121,4 +121,11 @@ public class CitaServiceImpl implements CitaService {
         return citaRepository.save(cita);
     }
 
+    @Override
+    public List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente){
+
+        return citaRepository.findByExpediente_IdexpedienteOrderByFechaDescHorainicioDesc(idExpediente);
+    }
+
+
 }

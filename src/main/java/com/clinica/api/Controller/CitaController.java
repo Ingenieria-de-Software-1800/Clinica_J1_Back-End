@@ -80,6 +80,12 @@ public class CitaController {
             return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.CONFLICT);
         }
     }
+
+        @GetMapping("/estudiante/{idExpediente")
+    public ResponseEntity<List<CitaModel>> obtenerCitasEnExpediente(@PathVariable UUID idExpediente) {
+                return ResponseEntity.ok(citaService.obtenerCitasPorExpediente(idExpediente));
+    }
+
 }
 
 

@@ -15,5 +15,6 @@ public interface CitaService {
     //List<AgendaDTO> obtenerAgenda();
     List<AgendaDiariaDTO> obtenerAgendaDiaria(UUID idMedico, java.time.LocalDate fecha);
     CitaModel cancelarCita(UUID idCita, CancelarCitaDTO dto);
+    List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente);
 
 }
