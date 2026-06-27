@@ -1,0 +1,19 @@
+package com.clinica.api.Repository;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.clinica.api.Models.NotaPsicologicaModel;
+
+public interface NotaPsicologicaRepository extends JpaRepository<NotaPsicologicaModel, UUID> {
+    
+    // Consulta para el Psicólogo: Ve todas las notas del expediente
+    List<NotaPsicologicaModel> findByExpediente_IdexpedienteOrderByFechaDesc(UUID idExpediente);
+
+    List<NotaPsicologicaModel> findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(
+        UUID idExpediente, 
+        UUID idMedico
+    );
+}
