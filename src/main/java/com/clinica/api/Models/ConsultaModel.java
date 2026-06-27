@@ -49,6 +49,9 @@ public class ConsultaModel {
     @Column(name = "diagnostico", columnDefinition = "TEXT")
     private String diagnostico;
 
+    @Column(name="dias_reposo")
+    private Integer diasReposo;
+
     /*public enum EstadoConsulta {
         EN_PROCESO,
         FINALIZADA
