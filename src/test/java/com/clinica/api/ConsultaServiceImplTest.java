@@ -1,6 +1,5 @@
 package com.clinica.api;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -26,14 +25,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.clinica.api.DTO.AtencionMedicaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
-import com.clinica.api.Models.EstudianteInformacionModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Repository.EstudianteInformacionRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Services.ConsultaServiceImpl;
+import com.clinica.api.Services.EstudianteInformacionService;
 
 @ExtendWith(MockitoExtension.class)
 class ConsultaServiceImplTest {
@@ -41,12 +39,14 @@ class ConsultaServiceImplTest {
     @Mock private ConsultaRepository consultaRepository;
     @Mock private ExpedienteRepository expedienteRepository;
     @Mock private CitaRepository citaRepository;
-    @Mock private EstudianteInformacionRepository informacionRepository;
+    
+    // ✅ Se eliminó informacionRepository porque ya no se usa en este servicio
+    @Mock private EstudianteInformacionService informacionService;
 
     @InjectMocks 
     private ConsultaServiceImpl consultaService;
 
-@Test
+    @Test
     void registrarAtencionMedica_DatosCorrectos_GuardaConsultaYActualizaInformacion() {
         // Arrange
         AtencionMedicaDTO dto = new AtencionMedicaDTO();
@@ -60,6 +60,7 @@ class ConsultaServiceImplTest {
         dto.setEstatura(new BigDecimal("1.75"));
         dto.setPeso(new BigDecimal("70.5"));
         dto.setDiabetes(false);
+        dto.setDiasReposo(3); // ✅ HU-07: Probando días de reposo
 
         // Simulamos el estudiante y expediente
         EstudiantesModel estudianteMock = new EstudiantesModel();
@@ -71,11 +72,6 @@ class ConsultaServiceImplTest {
         lenient().when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.of(expedienteMock));
         lenient().when(citaRepository.findById(dto.getIdCita())).thenReturn(Optional.of(new CitaModel()));
         
-        // Simulamos que es su primera vez (no tiene registro de información previo)
-        lenient().when(informacionRepository.findByEstudiante_Idestudiante(estudianteMock.getIdestudiante()))
-                 .thenReturn(Optional.empty());
-
-        when(informacionRepository.save(any(EstudianteInformacionModel.class))).thenAnswer(i -> i.getArguments()[0]);
         when(consultaRepository.save(any(ConsultaModel.class))).thenAnswer(i -> i.getArguments()[0]);
 
         // Act
@@ -84,9 +80,10 @@ class ConsultaServiceImplTest {
         // Assert
         assertNotNull(resultado);
         assertEquals(LocalDate.now(), resultado.getFecha());
+        assertEquals(3, resultado.getDiasReposo(), "Debe asignar correctamente los días de reposo"); // ✅ Validación HU-07
         
-        // Validamos que se guardó la información física en la base de datos
-        verify(informacionRepository, times(1)).save(any(EstudianteInformacionModel.class));
+        // ✅ Validamos que se delegó la tarea al nuevo servicio en lugar del repositorio
+        verify(informacionService, times(1)).actualizarMetricas(estudianteMock, dto);
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
     }
 
@@ -107,13 +104,13 @@ class ConsultaServiceImplTest {
 
         assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
         
-        // Validar que si falla temprano (Fail-Fast), JAMÁS intente guardar info ni consultas
-        verify(informacionRepository, never()).save(any());
+        // ✅ Validar que si falla temprano (Fail-Fast), JAMÁS intente delegar métricas ni guardar consultas
+        verify(informacionService, never()).actualizarMetricas(any(), any());
         verify(consultaRepository, never()).save(any());
     }
 
     // ==========================================
-    // PRUEBAS DE HISTORIAL CLÍNICO (HU-03)
+    // PRUEBAS DE HISTORIAL CLÍNICO (HU-03) - INTACTAS
     // ==========================================
 
     @Test
