@@ -3,6 +3,7 @@ package com.clinica.api.Models;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -49,6 +50,8 @@ public class EstudiantesModel {
     @Column(name = "carrera", length = 100, nullable = false)
     private String carrera;
 
+
+    @JsonManagedReference
     @OneToOne(mappedBy = "estudiante", cascade = CascadeType.ALL, fetch = jakarta.persistence.FetchType.LAZY)
     private EstudianteInformacionModel estudianteInformacion;
     

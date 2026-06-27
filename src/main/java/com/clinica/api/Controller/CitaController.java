@@ -81,9 +81,17 @@ public class CitaController {
         }
     }
 
-        @GetMapping("/estudiante/{idExpediente")
-    public ResponseEntity<List<CitaModel>> obtenerCitasEnExpediente(@PathVariable UUID idExpediente) {
-                return ResponseEntity.ok(citaService.obtenerCitasPorExpediente(idExpediente));
+
+    @GetMapping("/estudiante/{idExpediente}")
+    public ResponseEntity<List<CitaModel>> obtenerCitasDeExpediente(@PathVariable UUID idExpediente) {
+        List<CitaModel> citas = citaService.obtenerCitasPorExpediente(idExpediente);
+        
+        // Si no hay citas, devolvemos un 204 No Content en lugar de un error 404 o una lista vacía con 200 (opcional, pero buena práctica)
+        if (citas.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        
+        return ResponseEntity.ok(citas);
     }
 
 }
