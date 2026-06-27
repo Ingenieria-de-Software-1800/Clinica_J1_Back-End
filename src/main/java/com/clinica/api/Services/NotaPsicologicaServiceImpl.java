@@ -1,15 +1,25 @@
 package com.clinica.api.Services;
 
-import com.clinica.api.DTO.CompartirNotaDTO;
-import com.clinica.api.Models.*;
-import com.clinica.api.Repository.*;
-import jakarta.persistence.EntityNotFoundException;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
+import com.clinica.api.DTO.CompartirNotaDTO;
+import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Models.NotaCompartidaModel;
+import com.clinica.api.Models.NotaPsicologicaModel;
+import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.EmpleadoRepository;
+import com.clinica.api.Repository.MedicoRepository;
+import com.clinica.api.Repository.NotaCompartidaRepository;
+import com.clinica.api.Repository.NotaPsicologicaRepository;
+import com.clinica.api.Repository.UsuarioRepository;
+
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +50,7 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
         }
 
         // 3. Regla de Privacidad: Si es otro médico, solo ve las compartidas explícitamente con él.
-        return notaPsicologicaRepository.findNotasCompartidasConMedico(idExpediente, medico.getIdmedico());
+        return notaPsicologicaRepository.findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico());
     }
 
     @Override
