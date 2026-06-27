@@ -3,6 +3,7 @@ package com.clinica.api.DTO;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -31,6 +32,10 @@ public class AtencionMedicaDTO {
 
     @NotBlank(message = "Debe indicar el tratamiento a seguir.")
     private String tratamiento;
+
+
+    @Min(value = 0, message = "Los días de reposo no pueden ser negativos")
+    private Integer diasReposo;
 
     
     private BigDecimal estatura;

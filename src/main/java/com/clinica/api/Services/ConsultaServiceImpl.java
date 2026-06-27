@@ -9,12 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.clinica.api.DTO.AtencionMedicaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
-import com.clinica.api.Models.EstudianteInformacionModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Repository.EstudianteInformacionRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -27,9 +25,9 @@ public class ConsultaServiceImpl implements ConsultaService {
     private final ConsultaRepository consultaRepository;
     private final ExpedienteRepository expedienteRepository;
     private final CitaRepository citaRepository;
-    private final EstudianteInformacionRepository informacionRepository;
+    private final EstudianteInformacionService informacionService;
 
-    @Override
+@Override
     @Transactional
     public ConsultaModel registrarAtencionMedica(AtencionMedicaDTO dto) {
         
@@ -41,30 +39,21 @@ public class ConsultaServiceImpl implements ConsultaService {
                 .orElseThrow(() -> new IllegalArgumentException("La cita médica indicada no existe."));
 
         // ==========================================================
-        // 2. ACTUALIZAR O CREAR INFORMACIÓN FÍSICA DEL ESTUDIANTE
+        // 2. ACTUALIZAR O CREAR INFORMACIÓN FÍSICA (DELEGADO)
         // ==========================================================
         EstudiantesModel estudiante = expediente.getEstudiante();
-        
-        // Buscamos si ya tiene registro. Si no tiene, instanciamos uno nuevo vacío.
-        EstudianteInformacionModel infoPaciente = informacionRepository
-                .findByEstudiante_Idestudiante(estudiante.getIdestudiante())
-                .orElse(new EstudianteInformacionModel());
+        informacionService.actualizarMetricas(estudiante, dto); // La magia ocurre en la otra clase
 
-        infoPaciente.setEstudiante(estudiante);
-        infoPaciente.setEstatura(dto.getEstatura());
-        infoPaciente.setPeso(dto.getPeso());
-        infoPaciente.setDiabetes(dto.getDiabetes());
-        // El campo idEts queda intacto o null hasta que se desarrolle esa parte
-        
-        // Guardamos la información en la nueva tabla
-        informacionRepository.save(infoPaciente);
         // ==========================================================
-
         // 3. Crear Consulta Médica
+        // ==========================================================
         ConsultaModel nuevaConsulta = new ConsultaModel();
         nuevaConsulta.setExpediente(expediente);
         nuevaConsulta.setCita(cita);
         nuevaConsulta.setCampo(dto.getCampo());
+
+        // Funcionalidad para dias de reposo
+        nuevaConsulta.setDiasReposo(dto.getDiasReposo() != null ? dto.getDiasReposo() : 0);
         
         String notaClinica = String.format(
             "SÍNTOMAS: %s \nDIAGNÓSTICO: %s \nTRATAMIENTO: %s", 
@@ -75,10 +64,8 @@ public class ConsultaServiceImpl implements ConsultaService {
 
         // 4. Guardar Consulta
         return consultaRepository.save(nuevaConsulta);
-    }
-
-
-    // Añade este método a tu clase ConsultaServiceImpl
+    }   
+    
     @Override
     @Transactional(readOnly = true) // readOnly mejora el rendimiento en consultas SELECT
     public List<com.clinica.api.DTO.HistorialConsultaDTO> obtenerHistorialClinico(java.util.UUID idExpediente) {
