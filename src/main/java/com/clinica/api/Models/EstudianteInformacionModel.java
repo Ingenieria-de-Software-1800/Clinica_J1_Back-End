@@ -3,6 +3,8 @@ package com.clinica.api.Models;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -31,7 +33,7 @@ public class EstudianteInformacionModel {
     private UUID idEstudianteInformacion;
 
     // Relación con EstudiantesModel
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties
+    @JsonBackReference
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idestudiante", referencedColumnName = "idestudiante", nullable = false)
     private EstudiantesModel estudiante;

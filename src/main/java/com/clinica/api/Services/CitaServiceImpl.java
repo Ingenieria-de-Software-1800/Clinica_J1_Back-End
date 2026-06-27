@@ -121,4 +121,12 @@ public class CitaServiceImpl implements CitaService {
         return citaRepository.save(cita);
     }
 
+// Agrega esta implementación dentro de tu clase CitaServiceImpl
+
+    @Override
+    @Transactional(readOnly = true) // readOnly mejora el rendimiento en peticiones GET
+        public List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente) {
+            return citaRepository.findByExpediente_IdexpedienteOrderByFechaDescHorainicioDesc(idExpediente);
+}
+
 }

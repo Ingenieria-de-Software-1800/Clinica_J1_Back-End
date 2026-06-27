@@ -2,6 +2,7 @@ package com.clinica.api;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -301,5 +302,29 @@ class CitaServiceImplTest {
         // CORRECCIÓN: "especificada" en lugar de "indicada"
         assertEquals("La cita médica especificada no existe.", exception.getMessage());
         verify(citaRepository, never()).save(any(CitaModel.class));
+    }
+
+    // Agrega esto dentro de la clase CitaServiceImplTest
+
+    @Test
+    void obtenerCitasPorExpediente_RetornaListaDeCitas() {
+        // 1. Arrange (Preparar)
+        UUID idExpediente = UUID.randomUUID();
+        
+        CitaModel cita1 = new CitaModel();
+        CitaModel cita2 = new CitaModel();
+        List<CitaModel> listaMock = List.of(cita1, cita2);
+
+        when(citaRepository.findByExpediente_IdexpedienteOrderByFechaDescHorainicioDesc(idExpediente))
+            .thenReturn(listaMock);
+
+        // 2. Act (Actuar)
+        List<CitaModel> resultado = citaService.obtenerCitasPorExpediente(idExpediente);
+
+        // 3. Assert (Verificar)
+        assertNotNull(resultado);
+        assertEquals(2, resultado.size());
+        verify(citaRepository, times(1))
+            .findByExpediente_IdexpedienteOrderByFechaDescHorainicioDesc(idExpediente);
     }
 }
