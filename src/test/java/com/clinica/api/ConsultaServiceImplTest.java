@@ -60,7 +60,7 @@ class ConsultaServiceImplTest {
         dto.setEstatura(new BigDecimal("1.75"));
         dto.setPeso(new BigDecimal("70.5"));
         dto.setDiabetes(false);
-        dto.setDiasReposo(3); // ✅ HU-07: Probando días de reposo
+        dto.setDiasReposo(3); 
 
         // Simulamos el estudiante y expediente
         EstudiantesModel estudianteMock = new EstudiantesModel();
@@ -82,7 +82,7 @@ class ConsultaServiceImplTest {
         assertEquals(LocalDate.now(), resultado.getFecha());
         assertEquals(3, resultado.getDiasReposo(), "Debe asignar correctamente los días de reposo"); // ✅ Validación HU-07
         
-        // ✅ Validamos que se delegó la tarea al nuevo servicio en lugar del repositorio
+        //  Validamos que se delegó la tarea al nuevo servicio en lugar del repositorio
         verify(informacionService, times(1)).actualizarMetricas(estudianteMock, dto);
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
     }
@@ -104,7 +104,7 @@ class ConsultaServiceImplTest {
 
         assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
         
-        // ✅ Validar que si falla temprano (Fail-Fast), JAMÁS intente delegar métricas ni guardar consultas
+        // Validar que si falla temprano (Fail-Fast), JAMÁS intente delegar métricas ni guardar consultas
         verify(informacionService, never()).actualizarMetricas(any(), any());
         verify(consultaRepository, never()).save(any());
     }
