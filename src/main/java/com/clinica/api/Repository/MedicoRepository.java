@@ -13,7 +13,8 @@ public interface MedicoRepository extends JpaRepository<MedicoModel, UUID> {
 
     // Navega por las relaciones: Medico -> Empleado -> Usuario -> correoInstitucional
     Optional<MedicoModel> findByEmpleado_Usuario_CorreoInstitucional(String correo);
-    Optional<MedicoModel> findByUsuario_Idusuario(UUID idusuario);
+    
+    Optional<MedicoModel> findByEmpleado_Usuario_Idusuario(UUID idusuario);
 
     
 }
