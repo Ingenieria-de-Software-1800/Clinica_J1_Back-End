@@ -33,10 +33,15 @@ public class ConsultaServiceImpl implements ConsultaService {
         
         // 1. Validar Expediente y Cita
         ExpedienteModel expediente = expedienteRepository.findById(dto.getIdExpediente())
-                .orElseThrow(() -> new IllegalArgumentException("El expediente indicado no existe en el sistema."));
+                .orElseThrow(() -> new IllegalArgumentException("El expediente indicado no existe."));
 
         CitaModel cita = citaRepository.findById(dto.getIdCita())
                 .orElseThrow(() -> new IllegalArgumentException("La cita médica indicada no existe."));
+
+        //Validación de duplicidad
+        if (consultaRepository.existsByCita_Idcita(dto.getIdCita())) {
+            throw new IllegalArgumentException("Error: Ya existe una consulta médica registrada para esta cita.");
+        }
 
         // ==========================================================
         // 2. ACTUALIZAR O CREAR INFORMACIÓN FÍSICA (DELEGADO)
