@@ -41,7 +41,7 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
         EmpleadoModel empleado = empleadoRepository.findByUsuario_Idusuario(usuario.getIdusuario())
                 .orElseThrow(() -> new EntityNotFoundException("El usuario no es un empleado"));
                 
-        MedicoModel medico = medicoRepository.findByUsuario_Idusuario(empleado.getIdempleado())
+        MedicoModel medico = medicoRepository.findByEmpleado_Usuario_Idusuario(empleado.getIdempleado())
                 .orElseThrow(() -> new EntityNotFoundException("El empleado no está registrado como médico"));
 
         // 2. Regla de Negocio: Si su especialidad es Psicología, ve todo.

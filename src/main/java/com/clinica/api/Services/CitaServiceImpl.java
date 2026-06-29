@@ -12,6 +12,7 @@ import com.clinica.api.DTO.CitaDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EstadoCitasModel;
 import com.clinica.api.Models.EstudiantesModel;
+import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.EstadoCitasRepository;
@@ -19,6 +20,7 @@ import com.clinica.api.Repository.EstudianteRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.MedicoRepository;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -121,12 +123,20 @@ public class CitaServiceImpl implements CitaService {
         return citaRepository.save(cita);
     }
 
-// Agrega esta implementación dentro de tu clase CitaServiceImpl
 
     @Override
-    @Transactional(readOnly = true) // readOnly mejora el rendimiento en peticiones GET
-        public List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente) {
-            return citaRepository.findByExpediente_IdexpedienteOrderByFechaDescHorainicioDesc(idExpediente);
-}
+    @Transactional(readOnly = true)
+    public List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente) {
+        
+        // 1. Buscamos el expediente en la base de datos
+        ExpedienteModel expediente = expedienteRepository.findById(idExpediente)
+                .orElseThrow(() -> new EntityNotFoundException("El expediente no existe"));
+
+        // 2. Extraemos el ID del estudiante dueño de ese expediente
+        UUID idEstudiante = expediente.getEstudiante().getIdestudiante();
+
+        // 3. Buscamos las citas usando el ID del estudiante (con el nuevo método)
+        return citaRepository.findByEstudiante_IdestudianteOrderByFechaDescHorainicioDesc(idEstudiante);
+    }
 
 }
