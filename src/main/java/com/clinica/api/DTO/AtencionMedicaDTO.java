@@ -45,4 +45,6 @@ public class AtencionMedicaDTO {
 
     
     private Boolean diabetes;
+
+    private UUID idets;
 }

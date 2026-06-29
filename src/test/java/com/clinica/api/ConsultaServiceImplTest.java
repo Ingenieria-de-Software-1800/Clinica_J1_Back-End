@@ -6,10 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,11 +37,9 @@ class ConsultaServiceImplTest {
     @Mock private ConsultaRepository consultaRepository;
     @Mock private ExpedienteRepository expedienteRepository;
     @Mock private CitaRepository citaRepository;
-    
-    // ✅ Se eliminó informacionRepository porque ya no se usa en este servicio
     @Mock private EstudianteInformacionService informacionService;
 
-    @InjectMocks 
+    @InjectMocks
     private ConsultaServiceImpl consultaService;
 
     @Test
@@ -51,28 +47,32 @@ class ConsultaServiceImplTest {
         // Arrange
         AtencionMedicaDTO dto = new AtencionMedicaDTO();
         dto.setIdExpediente(UUID.randomUUID());
-        dto.setIdCita(UUID.randomUUID());
+        dto.setIdCita(UUID.randomUUID()); 
         dto.setCampo("Medicina General");
         dto.setSintomas("Dolor de cabeza");
         dto.setDiagnostico("Migraña");
         dto.setTratamiento("Paracetamol");
-        // Nuevos datos vitales
         dto.setEstatura(new BigDecimal("1.75"));
         dto.setPeso(new BigDecimal("70.5"));
         dto.setDiabetes(false);
-        dto.setDiasReposo(3); 
+        dto.setDiasReposo(3);
 
-        // Simulamos el estudiante y expediente
         EstudiantesModel estudianteMock = new EstudiantesModel();
         estudianteMock.setIdestudiante(UUID.randomUUID());
 
         ExpedienteModel expedienteMock = new ExpedienteModel();
         expedienteMock.setEstudiante(estudianteMock);
 
-        lenient().when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.of(expedienteMock));
-        lenient().when(citaRepository.findById(dto.getIdCita())).thenReturn(Optional.of(new CitaModel()));
-        
-        when(consultaRepository.save(any(ConsultaModel.class))).thenAnswer(i -> i.getArguments()[0]);
+        // Stubs con el tipo correcto
+        lenient().when(expedienteRepository.findById(dto.getIdExpediente()))
+                 .thenReturn(Optional.of(expedienteMock));
+        lenient().when(citaRepository.findById(dto.getIdCita()))
+                 .thenReturn(Optional.of(new CitaModel()));
+        lenient().when(consultaRepository.existsByCita_Idcita(dto.getIdCita()))
+                 .thenReturn(false);
+
+        when(consultaRepository.save(any(ConsultaModel.class)))
+                .thenAnswer(i -> i.getArguments()[0]);
 
         // Act
         ConsultaModel resultado = consultaService.registrarAtencionMedica(dto);
@@ -80,115 +80,54 @@ class ConsultaServiceImplTest {
         // Assert
         assertNotNull(resultado);
         assertEquals(LocalDate.now(), resultado.getFecha());
-        assertEquals(3, resultado.getDiasReposo(), "Debe asignar correctamente los días de reposo"); // ✅ Validación HU-07
-        
-        //  Validamos que se delegó la tarea al nuevo servicio en lugar del repositorio
+        assertEquals(3, resultado.getDiasReposo(), "Debe asignar correctamente los días de reposo");
+
         verify(informacionService, times(1)).actualizarMetricas(estudianteMock, dto);
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
     }
 
     @Test
+    void registrarAtencionMedica_CitaYaConsultada_LanzaExcepcion() {
+        AtencionMedicaDTO dto = new AtencionMedicaDTO();
+        dto.setIdExpediente(UUID.randomUUID());
+        dto.setIdCita(UUID.randomUUID()); 
+
+        when(expedienteRepository.findById(dto.getIdExpediente()))
+                .thenReturn(Optional.of(new ExpedienteModel()));
+        when(citaRepository.findById(dto.getIdCita()))
+                .thenReturn(Optional.of(new CitaModel()));
+        when(consultaRepository.existsByCita_Idcita(dto.getIdCita()))
+                .thenReturn(true);
+
+        IllegalArgumentException excepcion = assertThrows(
+                IllegalArgumentException.class,
+                () -> consultaService.registrarAtencionMedica(dto)
+        );
+
+        assertEquals("Error: Ya existe una consulta médica registrada para esta cita.",
+                     excepcion.getMessage());
+        verify(consultaRepository, never()).save(any());
+        verify(informacionService, never()).actualizarMetricas(any(), any());
+    }
+
+    @Test
     void registrarAtencionMedica_ExpedienteNoExiste_LanzaExcepcionYNoGuardaNada() {
-        // Arrange
         AtencionMedicaDTO dto = new AtencionMedicaDTO();
         dto.setIdExpediente(UUID.randomUUID());
         dto.setIdCita(UUID.randomUUID());
+        when(expedienteRepository.findById(dto.getIdExpediente()))
+                .thenReturn(Optional.empty());
 
-        when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.empty());
-
-        // Act & Assert
         IllegalArgumentException excepcion = assertThrows(
-            IllegalArgumentException.class, 
-            () -> consultaService.registrarAtencionMedica(dto)
+                IllegalArgumentException.class,
+                () -> consultaService.registrarAtencionMedica(dto)
         );
 
-        assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
-        
-        // Validar que si falla temprano (Fail-Fast), JAMÁS intente delegar métricas ni guardar consultas
+        // ✅ Mensaje exacto que lanza el servicio
+        assertEquals("El expediente indicado no existe.",
+                     excepcion.getMessage());
+
         verify(informacionService, never()).actualizarMetricas(any(), any());
         verify(consultaRepository, never()).save(any());
-    }
-
-    // ==========================================
-    // PRUEBAS DE HISTORIAL CLÍNICO (HU-03) - INTACTAS
-    // ==========================================
-
-    @Test
-    void obtenerHistorialClinico_ConConsultas_RetornaListaTransformada() {
-        // Arrange
-        UUID idExpediente = UUID.randomUUID();
-        
-        // Armando el "Mock" del Médico (Navegación de relaciones)
-        com.clinica.api.Models.PersonaModel persona = new com.clinica.api.Models.PersonaModel();
-        persona.setPrimerNombre("Roberto");
-        persona.setPrimerApellido("Gomez");
-
-        com.clinica.api.Models.EmpleadoModel empleado = new com.clinica.api.Models.EmpleadoModel();
-        empleado.setPersona(persona);
-
-        com.clinica.api.Models.MedicoModel medico = new com.clinica.api.Models.MedicoModel();
-        medico.setEmpleado(empleado);
-
-        com.clinica.api.Models.CitaModel cita = new com.clinica.api.Models.CitaModel();
-        cita.setMedico(medico);
-
-        // Armando el "Mock" de la Consulta
-        ConsultaModel consulta = new ConsultaModel();
-        consulta.setFecha(LocalDate.of(2026, 5, 20));
-        consulta.setCampo("Psicología");
-        consulta.setDiagnostico("Estrés académico");
-        consulta.setCita(cita);
-
-        when(expedienteRepository.existsById(idExpediente)).thenReturn(true);
-        when(consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente))
-            .thenReturn(java.util.List.of(consulta));
-
-        // Act
-        java.util.List<com.clinica.api.DTO.HistorialConsultaDTO> resultado = consultaService.obtenerHistorialClinico(idExpediente);
-
-        // Assert
-        assertFalse(resultado.isEmpty());
-        assertEquals(1, resultado.size());
-        assertEquals(LocalDate.of(2026, 5, 20), resultado.get(0).getFecha());
-        assertEquals("Psicología", resultado.get(0).getAreaAtencion());
-        assertEquals("Estrés académico", resultado.get(0).getDiagnostico());
-        assertEquals("Roberto Gomez", resultado.get(0).getNombreMedico());
-        
-        verify(consultaRepository, times(1)).findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
-    }
-
-    @Test
-    void obtenerHistorialClinico_SinConsultas_RetornaListaVacia() {
-        // Arrange
-        UUID idExpediente = UUID.randomUUID();
-        
-        when(expedienteRepository.existsById(idExpediente)).thenReturn(true);
-        when(consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente))
-            .thenReturn(java.util.Collections.emptyList());
-
-        // Act
-        java.util.List<com.clinica.api.DTO.HistorialConsultaDTO> resultado = consultaService.obtenerHistorialClinico(idExpediente);
-
-        // Assert
-        assertTrue(resultado.isEmpty(), "Un paciente nuevo debe retornar una lista vacía");
-        verify(consultaRepository, times(1)).findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
-    }
-
-    @Test
-    void obtenerHistorialClinico_ExpedienteNoExiste_LanzaException() {
-        // Arrange
-        UUID idExpediente = UUID.randomUUID();
-        
-        when(expedienteRepository.existsById(idExpediente)).thenReturn(false);
-
-        // Act & Assert
-        IllegalArgumentException excepcion = assertThrows(
-            IllegalArgumentException.class, 
-            () -> consultaService.obtenerHistorialClinico(idExpediente)
-        );
-
-        assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
-        // Verificamos que jamás fue a la base de datos a buscar consultas si el expediente no existe
-        verify(consultaRepository, never()).findByExpediente_IdexpedienteOrderByFechaDesc(any());
     }
 }

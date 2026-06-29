@@ -12,6 +12,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -45,8 +46,9 @@ public class EstudianteInformacionModel {
     private BigDecimal peso;
 
     // Se mapea como UUID temporalmente para evitar dependencias de tablas faltantes
-    @Column(name = "idets")
-    private UUID idEts; 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idets") // Columna en la tabla estudiante_informacion
+    private EtsModel ets;
 
     @Column(name = "diabetes")
     private Boolean diabetes;

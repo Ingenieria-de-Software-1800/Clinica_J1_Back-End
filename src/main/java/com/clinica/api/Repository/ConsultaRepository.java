@@ -14,4 +14,6 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
     //Para el historial ordenado en una lista
     List<ConsultaModel> findByExpediente_IdexpedienteOrderByFechaDesc(UUID idExpediente);
 
+    boolean existsByCita_Idcita(UUID idCita);
+
 }
