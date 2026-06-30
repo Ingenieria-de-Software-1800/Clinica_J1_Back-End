@@ -12,6 +12,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class NotaPsicologicaDTO {
+    //nuevo campo para relacion con cita
+    @NotNull(message = "El ID de la cita es obligatorio")
+    private UUID idCita;
+
     @NotNull(message = "El ID del expediente es obligatorio")
     private UUID idExpediente;
     

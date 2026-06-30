@@ -46,4 +46,10 @@ public class NotaPsicologicaModel {
 
     @OneToMany(mappedBy = "nota", fetch = FetchType.LAZY)
     List<NotaCompartidaModel> notasCompartidas;
+
+
+    //RELACION CON CITAS
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idcita", nullable = false)
+    private CitaModel cita;
 }

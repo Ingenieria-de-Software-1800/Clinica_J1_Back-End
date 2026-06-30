@@ -1,5 +1,6 @@
 package com.clinica.api.Services;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,12 +8,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.CompartirNotaDTO;
+import com.clinica.api.DTO.NotaPsicologicaDTO;
+import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Models.NotaCompartidaModel;
 import com.clinica.api.Models.NotaPsicologicaModel;
 import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.EmpleadoRepository;
+import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.MedicoRepository;
 import com.clinica.api.Repository.NotaCompartidaRepository;
 import com.clinica.api.Repository.NotaPsicologicaRepository;
@@ -30,6 +36,8 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
     private final MedicoRepository medicoRepository;
     private final EmpleadoRepository empleadoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final CitaRepository citaRepository;
+    private final ExpedienteRepository expedienteRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -70,5 +78,35 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
         compartida.setNota(nota);
         compartida.setMedicoDestino(medicoDestino);
         notaCompartidaRepository.save(compartida);
+    }
+
+    @Override
+    @Transactional
+    public void registrarNota(NotaPsicologicaDTO dto, String correoOperador) {
+        
+        // 1. Validar la existencia de la cita
+        CitaModel cita = citaRepository.findById(dto.getIdCita())
+                .orElseThrow(() -> new IllegalArgumentException("La cita médica indicada no existe."));
+
+        // 2. Validar la existencia del expediente
+        ExpedienteModel expediente = expedienteRepository.findById(dto.getIdExpediente())
+                .orElseThrow(() -> new IllegalArgumentException("El expediente indicado no existe."));
+
+        // 3. Identificar al psicólogo usando el correo del token (Seguridad IDOR)
+        UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correoOperador)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado en el sistema."));
+        
+        MedicoModel psicologoAutor = medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())
+                .orElseThrow(() -> new IllegalArgumentException("El usuario autenticado no tiene un perfil de psicólogo asignado."));
+
+        // 4. Construir y guardar la nota
+        NotaPsicologicaModel nuevaNota = new NotaPsicologicaModel();
+        nuevaNota.setCita(cita);
+        nuevaNota.setExpediente(expediente);
+        nuevaNota.setPsicologo(psicologoAutor); 
+        nuevaNota.setContenido(dto.getContenido()); 
+        nuevaNota.setFecha(LocalDateTime.now());
+
+        notaPsicologicaRepository.save(nuevaNota);
     }
 }
