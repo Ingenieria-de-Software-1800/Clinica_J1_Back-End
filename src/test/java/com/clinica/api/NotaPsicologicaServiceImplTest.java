@@ -21,12 +21,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.NotaPsicologicaDTO;
 import com.clinica.api.Models.CitaModel;
+import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Models.MedicoModel;
 import com.clinica.api.Models.NotaPsicologicaModel;
 import com.clinica.api.Models.UsuarioModel;
 import com.clinica.api.Repository.CitaRepository;
+import com.clinica.api.Repository.EmpleadoRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.MedicoRepository;
 import com.clinica.api.Repository.NotaPsicologicaRepository;
@@ -36,11 +38,13 @@ import com.clinica.api.Services.NotaPsicologicaServiceImpl;
 @ExtendWith(MockitoExtension.class)
 class NotaPsicologicaServiceImplTest {
 
-    @Mock private NotaPsicologicaRepository notaRepository; // Asumiendo que así lo llamas en el Service
+    @Mock private NotaPsicologicaRepository notaRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private MedicoRepository medicoRepository;
     
-    // Nuevos mocks necesarios para registrar la nota
+    // ✅ RESTAURADO: El servicio original aún lo necesita para consultarNotasSeguras
+    @Mock private EmpleadoRepository empleadoRepository; 
+    
     @Mock private CitaRepository citaRepository;
     @Mock private ExpedienteRepository expedienteRepository;
 
@@ -55,10 +59,13 @@ class NotaPsicologicaServiceImplTest {
         UsuarioModel usuario = new UsuarioModel();
         usuario.setIdusuario(UUID.randomUUID());
         
-        // Verifica si en tu servicio usas findByCorreo o findByCorreoInstitucional y ajusta aquí si es necesario
         when(usuarioRepository.findByCorreoInstitucional(correo)).thenReturn(Optional.of(usuario));
 
-        // Configuramos la especialidad como NO psicológica
+        
+        EmpleadoModel empleado = new EmpleadoModel();
+        empleado.setIdempleado(UUID.randomUUID());
+        when(empleadoRepository.findByUsuario_Idusuario(usuario.getIdusuario())).thenReturn(Optional.of(empleado));
+
         EspecialidadModel especialidad = new EspecialidadModel();
         especialidad.setNombreespecialidad("Odontología");
         
@@ -66,8 +73,7 @@ class NotaPsicologicaServiceImplTest {
         medico.setIdmedico(UUID.randomUUID());
         medico.setEspecialidad(especialidad);
         
-        // Ajustado a la nueva refactorización (Navegación directa, sin mockear Empleado)
-        when(medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())).thenReturn(Optional.of(medico));
+        when(medicoRepository.findByEmpleado_Usuario_Idusuario(empleado.getIdempleado())).thenReturn(Optional.of(medico));
 
         NotaPsicologicaModel notaCompartida = new NotaPsicologicaModel();
         when(notaRepository.findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico()))
@@ -109,8 +115,6 @@ class NotaPsicologicaServiceImplTest {
         when(citaRepository.findById(dto.getIdCita())).thenReturn(Optional.of(citaMock));
         when(expedienteRepository.findById(dto.getIdExpediente())).thenReturn(Optional.of(expedienteMock));
         
-        // Asumiendo que el método usado en registrarNota es findByCorreo. 
-        // Si tu servicio usa findByCorreoInstitucional, cámbialo en la siguiente línea.
         when(usuarioRepository.findByCorreoInstitucional(correoOperador)).thenReturn(Optional.of(usuarioMock));
         when(medicoRepository.findByEmpleado_Usuario_Idusuario(usuarioMock.getIdusuario())).thenReturn(Optional.of(psicologoMock));
 
@@ -118,7 +122,6 @@ class NotaPsicologicaServiceImplTest {
         psicologiaService.registrarNota(dto, correoOperador);
 
         // Assert
-        // Capturamos el objeto exacto que se intentó guardar en la base de datos
         ArgumentCaptor<NotaPsicologicaModel> captor = ArgumentCaptor.forClass(NotaPsicologicaModel.class);
         verify(notaRepository, times(1)).save(captor.capture());
         
@@ -148,7 +151,6 @@ class NotaPsicologicaServiceImplTest {
 
         assertEquals("La cita médica indicada no existe.", excepcion.getMessage());
         
-        // Verifica que se abortó la operación (Fail-Fast)
         verify(notaRepository, never()).save(any());
     }
 }
