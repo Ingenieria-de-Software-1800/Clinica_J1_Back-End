@@ -1,0 +1,39 @@
+package com.clinica.api.Controller;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.clinica.api.DTO.HorarioBloqueDTO;
+import com.clinica.api.Services.HorarioMedicoService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/v1/medicos/{idMedico}/horarios")
+@RequiredArgsConstructor
+public class HorarioMedicoController {
+
+    private final HorarioMedicoService horarioService;
+
+    /**
+     * Criterio 1: Administrador configura cuadricula semanal
+     */
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PostMapping
+    public ResponseEntity<String> configurarHorarios(
+            @PathVariable UUID idMedico, 
+            @Valid @RequestBody List<HorarioBloqueDTO> bloques) {
+        
+        horarioService.configurarCuadricula(idMedico, bloques);
+        return ResponseEntity.ok("Horarios configurados correctamente.");
+    }
+}
