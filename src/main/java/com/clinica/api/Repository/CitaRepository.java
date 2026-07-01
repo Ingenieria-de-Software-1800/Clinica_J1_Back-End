@@ -24,4 +24,6 @@ public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
         List<CitaModel> findByMedico_IdmedicoAndFechaOrderByHorainicioAsc(UUID idMedico, java.time.LocalDate fecha);
 
         List<CitaModel> findByEstudiante_IdestudianteOrderByFechaDescHorainicioDesc(UUID idEstudiante);
+
+        List<CitaModel> findByMedico_IdmedicoAndFecha(UUID idMedico, java.time.LocalDate fecha);
 }

@@ -49,6 +49,6 @@ public class RegistroCompletoDTO {
     // Campos condicionales para el Perfil de Empleado (Si aplica asignación externa)
     private UUID idCargo;
     private UUID idEspecialidad;
-    private TurnoEnum turno; // El front-end enviará "DIURNO" o "NOCTURNO"
+    private TurnoEnum turno; // El front-end enviará "MATUTINO", "VESPERTINO" o "NOCTURNO"
     private UUID idTipoSangre;//tipo de sangreas
 }

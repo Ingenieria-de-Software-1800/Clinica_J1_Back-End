@@ -1,20 +1,18 @@
 package com.clinica.api.Models;
 
-import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
-import com.clinica.api.Models.Enums.TurnoEnum;
-
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -29,30 +27,31 @@ import lombok.NoArgsConstructor;
 
 public class MedicoModel {
 
-@Id
-@GeneratedValue(strategy = GenerationType.UUID)
-@Column(name = "idmedico", updatable = false, nullable = false)
-private UUID idmedico;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "idmedico", updatable = false, nullable = false)
+    private UUID idmedico;
 
-@ManyToOne(fetch = FetchType.LAZY)
-@JoinColumn(name = "idespecialidad", referencedColumnName = "idespecialidad")
-private EspecialidadModel especialidad;
-@OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idespecialidad", referencedColumnName = "idespecialidad")
+    private EspecialidadModel especialidad;
+    @OneToOne(fetch = FetchType.LAZY)
 
-@JoinColumn(name = "idempleado", referencedColumnName = "idempleado")
-private EmpleadoModel empleado;
+    @JoinColumn(name = "idempleado", referencedColumnName = "idempleado")
+    private EmpleadoModel empleado;
 
-@Column(name = "horainicio", nullable = false)
-private LocalTime horainicio;
+    /*@Column(name = "horainicio", nullable = false)
+    private LocalTime horainicio;
 
-@Column(name = "horafin", nullable = false)
-private LocalTime horafin;
+    @Column(name = "horafin", nullable = false)
+    private LocalTime horafin;
 
-@Enumerated(EnumType.STRING)
-@Column(name = "turno", length = 20, nullable = false)
-    private TurnoEnum turno;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "turno", length = 20, nullable = false)
+        private TurnoEnum turno;*/
 
-
+    @OneToMany(mappedBy = "medico", cascade = CascadeType.ALL, orphanRemoval = true) 
+    private List<HorarioMedicoModel> horarios;
 
 
 
