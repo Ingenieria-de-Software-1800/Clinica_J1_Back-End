@@ -16,6 +16,8 @@ public class EtsServiceImpl  implements EtsService{
 
     private final EtsRepository etsRepository;
 
+
+    @Override
     public List<EtsModel> obtenerTodasLasEts(){
 
         return etsRepository.findAll();
