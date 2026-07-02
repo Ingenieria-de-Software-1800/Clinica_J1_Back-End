@@ -16,5 +16,8 @@ public interface HorarioMedicoRepository extends JpaRepository<HorarioMedicoMode
     void deleteByMedico_Idmedico(UUID idMedico);
     List<HorarioMedicoModel> findByMedico_IdmedicoAndDiaSemana(UUID idMedico, Integer diaSemana);
 
+        List<HorarioMedicoModel> findByMedico_Idmedico(UUID idMedico);
+
+
 
 }

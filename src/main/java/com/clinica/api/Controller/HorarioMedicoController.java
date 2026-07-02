@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,5 +36,17 @@ public class HorarioMedicoController {
         
         horarioService.configurarCuadricula(idMedico, bloques);
         return ResponseEntity.ok("Horarios configurados correctamente.");
+    }
+
+
+    /**
+     * Endpoint GET: Devuelve la cuadrícula de horarios configurada para el médico.
+     * Útil para que el frontend pinte los horarios actuales antes de editarlos.
+     */
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @GetMapping
+    public ResponseEntity<List<HorarioBloqueDTO>> obtenerHorarios(@PathVariable UUID idMedico) {
+        List<HorarioBloqueDTO> cuadricula = horarioService.obtenerCuadricula(idMedico);
+        return ResponseEntity.ok(cuadricula);
     }
 }

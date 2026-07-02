@@ -38,5 +38,7 @@ public interface MedicoRepository extends JpaRepository<MedicoModel, UUID> {
            "WHERE m.idmedico = :idMedico")
     Optional<MedicoModel> findByIdWithHorarios(@Param("idMedico") UUID idMedico);
 
+
+
     
 }

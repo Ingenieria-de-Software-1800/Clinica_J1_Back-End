@@ -137,4 +137,20 @@ public class HorarioMedicoServiceImpl implements HorarioMedicoService {
         }
         return bloquesResultantes;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<HorarioBloqueDTO> obtenerCuadricula(UUID idMedico) {
+        
+        List<HorarioMedicoModel> horarios = horarioRepository.findByMedico_Idmedico(idMedico);
+        
+        return horarios.stream().map(h -> {
+            HorarioBloqueDTO dto = new HorarioBloqueDTO();
+            dto.setDiaSemana(h.getDiaSemana());
+            dto.setHoraInicio(h.getHoraInicio());
+            dto.setHoraFin(h.getHoraFin());
+            return dto;
+        }).toList();
+
+    }
 }

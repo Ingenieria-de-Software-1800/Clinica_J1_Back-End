@@ -34,7 +34,7 @@ public class NotaPsicologicaController {
      * Restringido: Solo Médico o Psicólogo pueden llamar este endpoint.
      * El servicio interno filtra si el médico tiene acceso a las notas.
      */
-    @PreAuthorize("hasAnyRole('PSICOLOGO', 'MEDICO')")
+    @PreAuthorize("hasAnyAuthority('PSICOLOGO', 'MEDICO')")
     @GetMapping("/expediente/{idExpediente}")
     public ResponseEntity<List<NotaPsicologicaModel>> obtenerNotas(
             @PathVariable UUID idExpediente,
@@ -52,7 +52,7 @@ public class NotaPsicologicaController {
      * Permite a un psicólogo compartir una nota específica con otro profesional.
      * Restringido: Solo el rol PSICOLOGO tiene permiso para autorizar el acceso a terceros.
      */
-    @PreAuthorize("hasRole('PSICOLOGO')")
+    @PreAuthorize("hasAuthority('PSICOLOGO')")
     @PostMapping("/compartir")
     public ResponseEntity<String> compartirNota(@Valid @RequestBody CompartirNotaDTO dto) {
         psicologiaService.compartirNotaManualmente(dto);
@@ -62,9 +62,11 @@ public class NotaPsicologicaController {
     /**
      * Endpoint opcional para registrar una nueva nota (si fuera necesario para).
      */
-    @PreAuthorize("hasRole('PSICOLOGO')")
+    @PreAuthorize("hasAuthority('PSICOLOGO')")
     @PostMapping("/notas")
-    public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto, String correoOperador) {
+    public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto, Authentication authentication) {
+        // Extraemos el correo del psicólogo de su token de sesión
+        String correoOperador = authentication.getName();
         psicologiaService.registrarNota(dto, correoOperador); 
         return ResponseEntity.status(HttpStatus.CREATED).body("Nota registrada correctamente");
     }

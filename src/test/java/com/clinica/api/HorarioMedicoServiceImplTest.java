@@ -183,4 +183,64 @@ class HorarioMedicoServiceImplTest {
         verify(horarioRepository, times(1)).findByMedico_IdmedicoAndDiaSemana(idMedico, diaSemana);
         verify(citaRepository, never()).findByMedico_IdmedicoAndFecha(any(), any());
     }
+
+    // ==========================================
+    // TEST 5: obtenerCuadricula (Con datos -> Retorna cuadrícula completa)
+    // ==========================================
+    @Test
+    void obtenerCuadricula_ConHorariosConfigurados_RetornaListaDeBloques() {
+        // 1. Arrange
+        UUID idMedico = UUID.randomUUID();
+
+        HorarioMedicoModel h1 = new HorarioMedicoModel();
+        h1.setDiaSemana(1);
+        h1.setHoraInicio(LocalTime.of(8, 0));
+        h1.setHoraFin(LocalTime.of(12, 0));
+
+        HorarioMedicoModel h2 = new HorarioMedicoModel();
+        h2.setDiaSemana(3);
+        h2.setHoraInicio(LocalTime.of(14, 0));
+        h2.setHoraFin(LocalTime.of(18, 0));
+
+        when(horarioRepository.findByMedico_Idmedico(idMedico))
+            .thenReturn(Arrays.asList(h1, h2));
+
+        // 2. Act
+        List<HorarioBloqueDTO> resultado = horarioService.obtenerCuadricula(idMedico);
+
+        // 3. Assert
+        assertNotNull(resultado, "La cuadrícula no debe ser nula");
+        assertEquals(2, resultado.size(), "Deben haber 2 bloques configurados");
+
+        assertEquals(1, resultado.get(0).getDiaSemana());
+        assertEquals(LocalTime.of(8, 0), resultado.get(0).getHoraInicio());
+        assertEquals(LocalTime.of(12, 0), resultado.get(0).getHoraFin());
+
+        assertEquals(3, resultado.get(1).getDiaSemana());
+        assertEquals(LocalTime.of(14, 0), resultado.get(1).getHoraInicio());
+        assertEquals(LocalTime.of(18, 0), resultado.get(1).getHoraFin());
+
+        verify(horarioRepository, times(1)).findByMedico_Idmedico(idMedico);
+    }
+
+    // ==========================================
+    // TEST 6: obtenerCuadricula (Sin horarios -> Retorna lista vacía)
+    // ==========================================
+    @Test
+    void obtenerCuadricula_SinHorarios_RetornaListaVacia() {
+        // 1. Arrange
+        UUID idMedico = UUID.randomUUID();
+
+        when(horarioRepository.findByMedico_Idmedico(idMedico))
+            .thenReturn(Collections.emptyList());
+
+        // 2. Act
+        List<HorarioBloqueDTO> resultado = horarioService.obtenerCuadricula(idMedico);
+
+        // 3. Assert
+        assertNotNull(resultado, "Incluso sin horarios, la lista no debe ser nula");
+        assertTrue(resultado.isEmpty(), "La cuadrícula debe estar vacía");
+
+        verify(horarioRepository, times(1)).findByMedico_Idmedico(idMedico);
+    }
 }
