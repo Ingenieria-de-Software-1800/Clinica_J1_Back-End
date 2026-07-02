@@ -33,16 +33,16 @@ public class HorarioMedicoServiceImpl implements HorarioMedicoService {
     @Transactional
     public void configurarCuadricula(UUID idMedico, List<HorarioBloqueDTO> bloques) {
         
-        MedicoModel medico = medicoRepository.findById(idMedico)
+        //CARGA COMPLETA E INMEDIATA: Trae al médico y sus horarios de un solo golpe
+        MedicoModel medico = medicoRepository.findByIdWithHorarios(idMedico)
                 .orElseThrow(() -> new IllegalArgumentException("Médico no encontrado."));
 
-        // 1. Validar solapamientos internos y turnos nocturnos (Criterios 2 y 4)
         validadorHorarios.validarSolapamiento(bloques);
 
-        // 2. Limpiar horarios anteriores (Mantenemos la DB limpia)
-        horarioRepository.deleteByMedico_Idmedico(idMedico);
+        if (medico.getHorarios() != null) {
+            medico.getHorarios().clear(); // Ahora esto es 100% en memoria (0 queries extra)
+        }
 
-        // 3. Persistir nuevos bloques
         List<HorarioMedicoModel> modelos = bloques.stream().map(dto -> {
             HorarioMedicoModel h = new HorarioMedicoModel();
             h.setMedico(medico);
@@ -52,7 +52,8 @@ public class HorarioMedicoServiceImpl implements HorarioMedicoService {
             return h;
         }).toList();
 
-        horarioRepository.saveAll(modelos);
+        medico.getHorarios().addAll(modelos);
+        medicoRepository.save(medico);
     }
 
 @Override

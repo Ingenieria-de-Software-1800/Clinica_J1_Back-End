@@ -53,7 +53,7 @@ class HorarioMedicoServiceImplTest {
     private HorarioMedicoServiceImpl horarioService;
 
     // ==========================================
-    // TEST 1: configurarCuadricula (Éxito con void)
+    // TEST 1: configurarCuadricula (Éxito con JPA Save)
     // ==========================================
     @Test
     void configurarCuadricula_ConDatosValidos_ConfiguraExitosamente() {
@@ -61,6 +61,9 @@ class HorarioMedicoServiceImplTest {
         UUID idMedico = UUID.randomUUID();
         MedicoModel medicoMock = new MedicoModel();
         medicoMock.setIdmedico(idMedico);
+        
+        // Inicializamos la lista para que .clear() no falle
+        medicoMock.setHorarios(new ArrayList<>()); 
 
         HorarioBloqueDTO bloque1 = new HorarioBloqueDTO();
         bloque1.setDiaSemana(1);
@@ -74,19 +77,24 @@ class HorarioMedicoServiceImplTest {
 
         List<HorarioBloqueDTO> bloquesDTO = Arrays.asList(bloque1, bloque2);
 
-        when(medicoRepository.findById(idMedico)).thenReturn(java.util.Optional.of(medicoMock));
-        doNothing().when(validadorHorarios).validarSolapamiento(bloquesDTO); // Método void
-        doNothing().when(horarioRepository).deleteByMedico_Idmedico(idMedico); // Método void
-        when(horarioRepository.saveAll(any())).thenReturn(new ArrayList<>());
-
+        // Usamos el método optimizado findByIdWithHorarios
+        when(medicoRepository.findByIdWithHorarios(idMedico)).thenReturn(java.util.Optional.of(medicoMock));
+        doNothing().when(validadorHorarios).validarSolapamiento(bloquesDTO);
+        
         // 2. Act
         horarioService.configurarCuadricula(idMedico, bloquesDTO);
 
         // 3. Assert
-        verify(medicoRepository, times(1)).findById(idMedico);
+        verify(medicoRepository, times(1)).findByIdWithHorarios(idMedico);
         verify(validadorHorarios, times(1)).validarSolapamiento(bloquesDTO);
-        verify(horarioRepository, times(1)).deleteByMedico_Idmedico(idMedico);
-        verify(horarioRepository, times(1)).saveAll(any());
+        
+        // Verificamos que se guarde el padre en lugar de borrar/insertar directo
+        verify(medicoRepository, times(1)).save(medicoMock);
+        verify(horarioRepository, never()).deleteByMedico_Idmedico(any());
+        verify(horarioRepository, never()).saveAll(any());
+        
+        // Verificamos que los horarios fueron añadidos a la entidad
+        assertEquals(2, medicoMock.getHorarios().size());
     }
 
     // ==========================================
@@ -98,15 +106,17 @@ class HorarioMedicoServiceImplTest {
         UUID idMedico = UUID.randomUUID();
         List<HorarioBloqueDTO> bloquesDTO = new ArrayList<>();
 
-        when(medicoRepository.findById(idMedico)).thenReturn(java.util.Optional.empty());
+        // Usamos findByIdWithHorarios
+        when(medicoRepository.findByIdWithHorarios(idMedico)).thenReturn(java.util.Optional.empty());
 
         // 2. Act & 3. Assert
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, 
             () -> horarioService.configurarCuadricula(idMedico, bloquesDTO));
         
         assertEquals("Médico no encontrado.", ex.getMessage());
-        verify(horarioRepository, never()).deleteByMedico_Idmedico(any());
-        verify(horarioRepository, never()).saveAll(any());
+        
+        //Aseguramos que nada intente guardarse
+        verify(medicoRepository, never()).save(any());
     }
 
     // ==========================================
@@ -119,13 +129,11 @@ class HorarioMedicoServiceImplTest {
         LocalDate fechaObjetivo = LocalDate.of(2026, 7, 1); // Miércoles (DayOfWeek=3)
         int diaSemana = 3;
 
-        // Bloque base del médico: 08:00 a 12:00
         HorarioMedicoModel horarioBase = new HorarioMedicoModel();
         horarioBase.setDiaSemana(diaSemana);
         horarioBase.setHoraInicio(LocalTime.of(8, 0));
         horarioBase.setHoraFin(LocalTime.of(12, 0));
 
-        // Cita existente: 09:00 a 10:00
         CitaModel citaExistente = new CitaModel();
         citaExistente.setHorainicio(LocalTime.of(9, 0));
         citaExistente.setHorafin(LocalTime.of(10, 0));
@@ -142,11 +150,9 @@ class HorarioMedicoServiceImplTest {
         assertNotNull(resultado, "La lista de disponibilidad no debe ser nula");
         assertEquals(2, resultado.size(), "Deberían quedar exactamente 2 bloques libres (antes y después de la cita)");
         
-        // Bloque 1: De 08:00 a 09:00
         assertEquals(LocalTime.of(8, 0), resultado.get(0).getHoraInicio());
         assertEquals(LocalTime.of(9, 0), resultado.get(0).getHoraFin());
         
-        // Bloque 2: De 10:00 a 12:00
         assertEquals(LocalTime.of(10, 0), resultado.get(1).getHoraInicio());
         assertEquals(LocalTime.of(12, 0), resultado.get(1).getHoraFin());
 
@@ -174,7 +180,6 @@ class HorarioMedicoServiceImplTest {
         assertNotNull(resultado, "Incluso sin horario, la lista no debe ser nula");
         assertTrue(resultado.isEmpty(), "La lista de disponibilidad debe estar vacía");
         
-        // Verificamos que el método cortó el flujo y no buscó citas innecesarias
         verify(horarioRepository, times(1)).findByMedico_IdmedicoAndDiaSemana(idMedico, diaSemana);
         verify(citaRepository, never()).findByMedico_IdmedicoAndFecha(any(), any());
     }

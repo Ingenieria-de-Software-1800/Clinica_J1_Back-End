@@ -31,15 +31,13 @@ public class MedicoServiceImpl implements MedicoService {
     @Override
     @Transactional
     public List<ObtenerMedicoDTO> obtenerTodosLosMedicos() {
-        List<MedicoModel> medicos = medicoRepository.findAll();
+    //Se ejecuta 1 sola consulta súper rápida en Postgres
+        List<MedicoModel> medicos = medicoRepository.findAllWithDetails();
 
         return medicos.stream().map(medico -> {
             String nombreCompleto = medico.getEmpleado().getPersona().getPrimerNombre() + " " +
                                     medico.getEmpleado().getPersona().getPrimerApellido();
             
-            // Nota: Como ahora los horarios son relacionales (muchos a uno), 
-            // ya no puedes acceder a ellos directamente desde MedicoModel.
-            // Si necesitas mostrarlos, deberías iterar sobre la lista de horarios del médico.
             String resumenHorario = "Configurable en gestión de horarios"; 
             
             return new ObtenerMedicoDTO(
