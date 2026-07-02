@@ -65,7 +65,6 @@ class MedicoServiceImplTest {
         UUID id1 = UUID.randomUUID();
         UUID id2 = UUID.randomUUID();
 
-        // Construcción de la cadena de objetos para el médico 1
         PersonaModel persona1 = new PersonaModel();
         persona1.setPrimerNombre("Carlos");
         persona1.setPrimerApellido("Gomez");
@@ -81,7 +80,6 @@ class MedicoServiceImplTest {
         medico1.setEmpleado(empleado1);
         medico1.setEspecialidad(especialidad1);
 
-        // Construcción del médico 2
         PersonaModel persona2 = new PersonaModel();
         persona2.setPrimerNombre("Ana");
         persona2.setPrimerApellido("Martinez");
@@ -97,7 +95,8 @@ class MedicoServiceImplTest {
         medico2.setEmpleado(empleado2);
         medico2.setEspecialidad(especialidad2);
 
-        when(medicoRepository.findAll()).thenReturn(Arrays.asList(medico1, medico2));
+        //Usa el método optimizado para N+1
+        when(medicoRepository.findAllWithDetails()).thenReturn(Arrays.asList(medico1, medico2));
 
         // 2. Act
         List<ObtenerMedicoDTO> resultado = medicoService.obtenerTodosLosMedicos();
@@ -110,7 +109,7 @@ class MedicoServiceImplTest {
         assertEquals("Ana Martinez", resultado.get(1).getNombreCompleto());
         assertEquals("Pediatría", resultado.get(1).getEspecialidad());
         
-        verify(medicoRepository, times(1)).findAll();
+        verify(medicoRepository, times(1)).findAllWithDetails();
     }
 
     // ==========================================
@@ -119,7 +118,8 @@ class MedicoServiceImplTest {
     @Test
     void obtenerTodosLosMedicos_SinDatos_RetornaListaVacia() {
         // 1. Arrange
-        when(medicoRepository.findAll()).thenReturn(Collections.emptyList());
+        //Usa el método optimizado
+        when(medicoRepository.findAllWithDetails()).thenReturn(Collections.emptyList());
 
         // 2. Act
         List<ObtenerMedicoDTO> resultado = medicoService.obtenerTodosLosMedicos();
@@ -128,7 +128,8 @@ class MedicoServiceImplTest {
         assertNotNull(resultado, "Incluso sin registros, la lista no debe ser nula");
         assertTrue(resultado.isEmpty(), "La lista de médicos debe estar vacía");
         
-        verify(medicoRepository, times(1)).findAll();
+
+        verify(medicoRepository, times(1)).findAllWithDetails();
     }
 
     // ==========================================
@@ -215,10 +216,8 @@ class MedicoServiceImplTest {
         verify(especialidadRepository, times(1)).findById(idEspecialidad);
         verify(medicoRepository, times(1)).save(any(MedicoModel.class));
         
-        // LÍNEA CORREGIDA (quitando el eq y pasando el objeto directamente):
         verify(horarioMedicoService, times(1)).configurarCuadricula(eq(idMedicoGenerado), bloquesCaptor.capture());
 
-        // ... resto de las verificaciones de los bloques igual...
         List<HorarioBloqueDTO> bloquesPasados = bloquesCaptor.getValue();
         assertNotNull(bloquesPasados);
         assertEquals(5, bloquesPasados.size());
@@ -242,7 +241,6 @@ class MedicoServiceImplTest {
         
         assertEquals("La especialidad no existe.", ex.getMessage());
 
-        // Verificamos que NO se guardó el médico y NO se llamó a la configuración de horarios
         verify(medicoRepository, never()).save(any(MedicoModel.class));
         verify(horarioMedicoService, never()).configurarCuadricula(any(), any());
     }

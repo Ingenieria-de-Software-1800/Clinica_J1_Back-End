@@ -64,8 +64,8 @@ public class NotaPsicologicaController {
      */
     @PreAuthorize("hasRole('PSICOLOGO')")
     @PostMapping("/notas")
-    public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto) {
-        //psicologiaService.registrarNota(dto); 
+    public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto, String correoOperador) {
+        psicologiaService.registrarNota(dto, correoOperador); 
         return ResponseEntity.status(HttpStatus.CREATED).body("Nota registrada correctamente");
     }
 }

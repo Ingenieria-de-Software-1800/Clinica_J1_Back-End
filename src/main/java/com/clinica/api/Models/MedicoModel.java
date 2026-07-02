@@ -1,5 +1,6 @@
 package com.clinica.api.Models;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,8 +51,8 @@ public class MedicoModel {
     @Column(name = "turno", length = 20, nullable = false)
         private TurnoEnum turno;*/
 
-    @OneToMany(mappedBy = "medico", cascade = CascadeType.ALL, orphanRemoval = true) 
-    private List<HorarioMedicoModel> horarios;
+    @OneToMany(mappedBy = "medico", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<HorarioMedicoModel> horarios = new ArrayList<>();
 
 
 
