@@ -49,4 +49,15 @@ public class HorarioMedicoController {
         List<HorarioBloqueDTO> cuadricula = horarioService.obtenerCuadricula(idMedico);
         return ResponseEntity.ok(cuadricula);
     }
+
+    // Exponer endpoint de disponibilidad para que el frontend pueda renderizar las horas libres
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
+    @GetMapping("/disponibilidad")
+    public ResponseEntity<List<HorarioBloqueDTO>> obtenerDisponibilidad(
+            @PathVariable UUID idMedico,
+            @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fecha) {
+
+        List<HorarioBloqueDTO> disponibilidad = horarioService.obtenerDisponibilidad(idMedico, fecha);
+        return ResponseEntity.ok(disponibilidad);
+    }
 }

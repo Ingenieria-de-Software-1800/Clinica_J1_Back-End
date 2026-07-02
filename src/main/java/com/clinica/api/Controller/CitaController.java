@@ -34,7 +34,15 @@ public class CitaController {
     public ResponseEntity<?> agendarCita(@Valid @RequestBody CitaDTO dto) {
         try {
             CitaModel citaAgendada = citaService.agendarCita(dto);
-            return new ResponseEntity<>(citaAgendada, HttpStatus.CREATED);
+            
+            //Devolver un Map en lugar de la entidad cruda para evitar errores de serialización con Hibernate proxies
+            return new ResponseEntity<>(
+                java.util.Map.of(
+                    "mensaje", "Cita agendada con éxito",
+                    "id", citaAgendada.getIdcita()
+                ),
+                HttpStatus.CREATED
+            );
             
         } catch (IllegalStateException e) {
             // Error 409 Conflict: El horario ya está ocupado
@@ -95,5 +103,3 @@ public class CitaController {
     }
 
 }
-
-
