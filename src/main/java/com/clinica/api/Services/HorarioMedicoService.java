@@ -11,4 +11,6 @@ public interface HorarioMedicoService {
     void configurarCuadricula(UUID idMedico, List<HorarioBloqueDTO> bloques);
     // Este método lo usará recepción para saber a qué hora puede agendar
     List<HorarioBloqueDTO> obtenerDisponibilidad(UUID idMedico, LocalDate fechaObjetivo);
+
+    List<HorarioBloqueDTO> obtenerCuadricula(UUID idMedico);
 }
