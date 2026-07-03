@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.AtencionMedicaDTO;
+import com.clinica.api.DTO.ImprimirRecetaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
@@ -36,6 +37,8 @@ import com.clinica.api.Models.UnidadModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
+import com.clinica.api.Repository.RecetaRepository;
+
 import com.clinica.api.Services.ConsultaServiceImpl;
 import com.clinica.api.Services.EstudianteInformacionService;
 
@@ -46,9 +49,11 @@ class ConsultaServiceImplTest {
     @Mock private ExpedienteRepository expedienteRepository;
     @Mock private CitaRepository citaRepository;
     @Mock private EstudianteInformacionService informacionService;
+    @Mock private RecetaRepository recetaRepository;
 
     @InjectMocks
     private ConsultaServiceImpl consultaService;
+
 
     @Test
     void registrarAtencionMedica_DatosCorrectos_GuardaConsultaYActualizaInformacion() {
