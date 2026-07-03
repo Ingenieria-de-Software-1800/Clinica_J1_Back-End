@@ -65,6 +65,7 @@ public class CitaServiceImpl implements CitaService {
         nuevaCita.setHorainicio(dto.getHoraInicio());
         nuevaCita.setHorafin(dto.getHoraFin());
         nuevaCita.setEstadoCita(estadoInicial);
+        nuevaCita.setMotivocancelacion("N/A"); 
 
         return citaRepository.save(nuevaCita);
     }
