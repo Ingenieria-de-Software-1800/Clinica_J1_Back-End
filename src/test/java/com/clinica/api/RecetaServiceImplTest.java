@@ -1,0 +1,273 @@
+package com.clinica.api;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.clinica.api.DTO.MedicamentoDTO;
+import com.clinica.api.DTO.RecetaDTO;
+import com.clinica.api.DTO.RecetaResponseDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
+import com.clinica.api.Models.CitaModel;
+import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EstudiantesModel;
+import com.clinica.api.Models.MedicamentoModel;
+import com.clinica.api.Models.MedicamentoRecetaModel;
+import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Models.RecetaMedicaModel;
+import com.clinica.api.Repository.ConsultaRepository;
+import com.clinica.api.Repository.MedicamentoRecetaRepository;
+import com.clinica.api.Repository.MedicamentoRepository;
+import com.clinica.api.Repository.MedicoRepository;
+import com.clinica.api.Repository.RecetaRepository;
+import com.clinica.api.Services.RecetaServiceImpl;
+
+@ExtendWith(MockitoExtension.class)
+class RecetaServiceImplTest {
+
+    @Mock private ConsultaRepository consultaRepository;
+    @Mock private MedicoRepository medicoRepository;
+    @Mock private RecetaRepository recetaRepository;
+    @Mock private MedicamentoRecetaRepository medicamentoRecetaRepository;
+    @Mock private MedicamentoRepository medicamentoRepository;
+
+    @InjectMocks
+    private RecetaServiceImpl recetaService;
+
+    private static final String CORREO_MEDICO = "medico.clinica@unah.hn";
+
+    // ---------- Helpers ----------
+
+    private RecetaDTO dtoConDosMedicamentos() {
+        MedicamentoDTO m1 = new MedicamentoDTO("Paracetamol", "500mg cada 8 horas", new BigDecimal("500.00"));
+        MedicamentoDTO m2 = new MedicamentoDTO("Ibuprofeno", "200mg cada 12 horas", new BigDecimal("200.00"));
+        return new RecetaDTO(List.of(m1, m2));
+    }
+
+    private ConsultaModel consultaConEstudiante(UUID idConsulta, EstudiantesModel estudiante) {
+        CitaModel cita = new CitaModel();
+        cita.setEstudiante(estudiante);
+
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setIdConsultas(idConsulta);
+        consulta.setCita(cita);
+        return consulta;
+    }
+
+    // ---------- Caso feliz ----------
+
+    @Test
+    void crearReceta_DatosCorrectos_PersisteRecetaMedicamentosYVinculos() {
+        // Arrange
+        UUID idConsulta = UUID.randomUUID();
+
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setIdestudiante(UUID.randomUUID());
+
+        ConsultaModel consulta = consultaConEstudiante(idConsulta, estudiante);
+
+        MedicoModel medico = new MedicoModel();
+        medico.setIdmedico(UUID.randomUUID());
+
+        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
+        when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.of(medico));
+
+        // La receta guardada recibe un id simulado
+        when(recetaRepository.save(any(RecetaMedicaModel.class))).thenAnswer(inv -> {
+            RecetaMedicaModel r = inv.getArgument(0);
+            if (r.getIdReceta() == null) r.setIdReceta(UUID.randomUUID());
+            return r;
+        });
+        when(medicamentoRepository.save(any(MedicamentoModel.class))).thenAnswer(inv -> {
+            MedicamentoModel m = inv.getArgument(0);
+            if (m.getIdMedicamento() == null) m.setIdMedicamento(UUID.randomUUID());
+            return m;
+        });
+        when(medicamentoRecetaRepository.save(any(MedicamentoRecetaModel.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        RecetaDTO dto = dtoConDosMedicamentos();
+
+        // Act
+        RecetaResponseDTO resultado = recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO);
+
+        // Assert
+        assertNotNull(resultado);
+        assertNotNull(resultado.getIdreceta());
+        assertEquals(idConsulta, resultado.getIdConsulta());
+        assertEquals(medico.getIdmedico(), resultado.getIdMedico());
+        assertEquals(estudiante.getIdestudiante(), resultado.getIdEstudiante());
+        assertEquals(LocalDate.now(), resultado.getFechaEmision());
+        assertEquals(2, resultado.getMedicamentos().size());
+        assertEquals("Paracetamol", resultado.getMedicamentos().get(0).getNombre());
+        assertEquals("500mg cada 8 horas", resultado.getMedicamentos().get(0).getDosis());
+
+        // 1 cabecera de receta, 2 medicamentos y 2 vínculos persistidos
+        verify(recetaRepository, times(1)).save(any(RecetaMedicaModel.class));
+        verify(medicamentoRepository, times(2)).save(any(MedicamentoModel.class));
+        verify(medicamentoRecetaRepository, times(2)).save(any(MedicamentoRecetaModel.class));
+    }
+
+    // ---------- Consulta inexistente ----------
+
+    @Test
+    void crearReceta_ConsultaNoExiste_LanzaResourceNotFoundYNoPersisteNada() {
+        UUID idConsulta = UUID.randomUUID();
+        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.empty());
+
+        RecetaDTO dto = dtoConDosMedicamentos();
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+        assertEquals("Consulta no encontrada", ex.getMessage());
+
+        verify(recetaRepository, never()).save(any());
+        verify(medicamentoRepository, never()).save(any());
+        verify(medicamentoRecetaRepository, never()).save(any());
+    }
+
+    // ---------- Médico no asociado al usuario autenticado ----------
+
+    @Test
+    void crearReceta_MedicoNoEncontrado_LanzaResourceNotFound() {
+        UUID idConsulta = UUID.randomUUID();
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setIdestudiante(UUID.randomUUID());
+
+        when(consultaRepository.findById(idConsulta))
+                .thenReturn(Optional.of(consultaConEstudiante(idConsulta, estudiante)));
+        when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.empty());
+
+        RecetaDTO dto = dtoConDosMedicamentos();
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+        assertEquals("Médico no encontrado", ex.getMessage());
+
+        verify(recetaRepository, never()).save(any());
+    }
+
+    // ---------- Consulta sin cita asociada ----------
+
+    @Test
+    void crearReceta_ConsultaSinCita_LanzaIllegalArgument() {
+        UUID idConsulta = UUID.randomUUID();
+
+        MedicoModel medico = new MedicoModel();
+        medico.setIdmedico(UUID.randomUUID());
+
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setIdConsultas(idConsulta);
+        consulta.setCita(null); // sin cita asociada
+
+        lenient().when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
+        lenient().when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.of(medico));
+
+        RecetaDTO dto = dtoConDosMedicamentos();
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+        assertEquals("Estudiante no encontrado para la consulta", ex.getMessage());
+
+        verify(recetaRepository, never()).save(any());
+    }
+
+    // ---------- Cita sin estudiante asociado ----------
+
+    @Test
+    void crearReceta_CitaSinEstudiante_LanzaIllegalArgument() {
+        UUID idConsulta = UUID.randomUUID();
+
+        MedicoModel medico = new MedicoModel();
+        medico.setIdmedico(UUID.randomUUID());
+
+        CitaModel cita = new CitaModel();
+        cita.setEstudiante(null); // sin estudiante asociado
+
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setIdConsultas(idConsulta);
+        consulta.setCita(cita);
+
+        lenient().when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
+        lenient().when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.of(medico));
+
+        RecetaDTO dto = dtoConDosMedicamentos();
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+        assertEquals("Estudiante no encontrado para la consulta", ex.getMessage());
+
+        verify(recetaRepository, never()).save(any());
+    }
+
+    // ---------- Lista de medicamentos vacía ----------
+
+    @Test
+    void crearReceta_SinMedicamentos_LanzaIllegalArgument() {
+        UUID idConsulta = UUID.randomUUID();
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setIdestudiante(UUID.randomUUID());
+
+        MedicoModel medico = new MedicoModel();
+        medico.setIdmedico(UUID.randomUUID());
+
+        lenient().when(consultaRepository.findById(idConsulta))
+                .thenReturn(Optional.of(consultaConEstudiante(idConsulta, estudiante)));
+        lenient().when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.of(medico));
+
+        RecetaDTO dto = new RecetaDTO(List.of());
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+
+        assertEquals("La receta debe contener al menos un medicamento", ex.getMessage());
+        verify(recetaRepository, never()).save(any());
+    }
+
+    // ---------- Lista de medicamentos null ----------
+
+    @Test
+    void crearReceta_MedicamentosNull_LanzaIllegalArgument() {
+        UUID idConsulta = UUID.randomUUID();
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setIdestudiante(UUID.randomUUID());
+
+        MedicoModel medico = new MedicoModel();
+        medico.setIdmedico(UUID.randomUUID());
+
+        lenient().when(consultaRepository.findById(idConsulta))
+                .thenReturn(Optional.of(consultaConEstudiante(idConsulta, estudiante)));
+        lenient().when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(CORREO_MEDICO))
+                .thenReturn(Optional.of(medico));
+
+        RecetaDTO dto = new RecetaDTO(null);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> recetaService.crearReceta(idConsulta, dto, CORREO_MEDICO));
+        assertEquals("La receta debe contener al menos un medicamento", ex.getMessage());
+
+        verify(recetaRepository, never()).save(any());
+    }
+}
