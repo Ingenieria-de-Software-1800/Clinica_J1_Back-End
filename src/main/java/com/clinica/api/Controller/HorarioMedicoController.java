@@ -28,7 +28,7 @@ public class HorarioMedicoController {
     /**
      * Criterio 1: Administrador configura cuadricula semanal
      */
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize("hasAuthority('ADMINISTRADOR')")
     @PostMapping
     public ResponseEntity<String> configurarHorarios(
             @PathVariable UUID idMedico, 
@@ -43,10 +43,25 @@ public class HorarioMedicoController {
      * Endpoint GET: Devuelve la cuadrícula de horarios configurada para el médico.
      * Útil para que el frontend pinte los horarios actuales antes de editarlos.
      */
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize("hasAuthority('ADMINISTRADOR')")
     @GetMapping
     public ResponseEntity<List<HorarioBloqueDTO>> obtenerHorarios(@PathVariable UUID idMedico) {
         List<HorarioBloqueDTO> cuadricula = horarioService.obtenerCuadricula(idMedico);
         return ResponseEntity.ok(cuadricula);
+    }
+
+
+    /**
+     * Endpoint GET: Disponibilidad del médico para una fecha específica.
+     * El frontend consulta esto al agendar una cita para mostrar las horas libres.
+     */
+    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR', 'RECEPCIONISTA')")
+    @GetMapping("/disponibilidad")
+    public ResponseEntity<List<HorarioBloqueDTO>> obtenerDisponibilidad(
+            @PathVariable UUID idMedico,
+            @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fecha) {
+
+        List<HorarioBloqueDTO> disponibilidad = horarioService.obtenerDisponibilidad(idMedico, fecha);
+        return ResponseEntity.ok(disponibilidad);
     }
 }
