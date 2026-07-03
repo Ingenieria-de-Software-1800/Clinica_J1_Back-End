@@ -7,25 +7,38 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.AtencionMedicaDTO;
+import com.clinica.api.DTO.ImprimirRecetaDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
+import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Models.PersonaModel;
+import com.clinica.api.Models.RecetaMedicaModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
-
+import com.clinica.api.Repository.RecetaRepository;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ConsultaServiceImpl implements ConsultaService {
 
+//PARA IMPRIMIR LA RECETA
+    private static final String CLINICA_NOMBRE = "Área de Salud UNAG";
+    private static final String CLINICA_DIRECCION = "Universidad Nacional de Agricultura, Catacamas, Olancho";
+    private static final String CLINICA_TELEFONO = "+504 2799-0000";
+
+
     // INVERSIÓN DE DEPENDENCIAS: Dependemos de las interfaces Repository, no de implementaciones
     private final ConsultaRepository consultaRepository;
     private final ExpedienteRepository expedienteRepository;
     private final CitaRepository citaRepository;
     private final EstudianteInformacionService informacionService;
+    private final RecetaRepository recetaRepository;
 
 @Override
     @Transactional
