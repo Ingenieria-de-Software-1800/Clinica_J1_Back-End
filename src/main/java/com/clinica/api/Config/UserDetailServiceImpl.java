@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class UserDetailServiceImpl implements UserDetailsService{
 
     private final UsuarioRepository usuarioRepository;
+    private  UsuarioModel usuarioModel;
 
     @Override
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
@@ -46,5 +47,11 @@ public class UserDetailServiceImpl implements UserDetailsService{
             usuario.getUsuariopassword(),
             authorities
         );
+
+
+    }
+
+    public boolean isEnabled() {
+        return usuarioModel.getActivo(); 
     }
 }

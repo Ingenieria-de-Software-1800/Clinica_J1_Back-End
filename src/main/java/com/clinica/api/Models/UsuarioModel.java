@@ -41,4 +41,7 @@ public class UsuarioModel {
     @JoinColumn(name="idrol", referencedColumnName="idrol")
     private RolModel rol;
     
+
+    @Column(name = "activo", nullable = false)
+    private Boolean activo = true;
 }

@@ -91,6 +91,7 @@ public class ConsultaServiceImpl implements ConsultaService {
             String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
 
             return new com.clinica.api.DTO.HistorialConsultaDTO(
+                    consulta.getIdConsultas(),
                     consulta.getFecha(),
                     consulta.getCampo(),
                     consulta.getDiagnostico(),
