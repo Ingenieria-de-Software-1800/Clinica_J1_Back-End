@@ -28,7 +28,7 @@ public class ConsultaController {
 
     private final ConsultaService consultaService;
 
-    @PreAuthorize("hasAuthority('MEDICO')")
+    @PreAuthorize("hasAuthority('DOCTORES')")
     @PostMapping("/atencion")
     public ResponseEntity<?> registrarAtencion(@Valid @RequestBody AtencionMedicaDTO dto) {
         try {
