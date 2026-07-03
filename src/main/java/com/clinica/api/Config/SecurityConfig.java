@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -45,6 +46,13 @@ public class SecurityConfig {
                 // Rutas públicas: Cualquiera puede entrar a loguearse o registrarse sin tener token
                 .requestMatchers("/api/auth/**").permitAll() 
                 .requestMatchers("/api/usuarios/registro").permitAll()
+                
+                // ════ CRUCIAL: Preflight CORS (OPTIONS) sin autenticación ════
+                // El navegador envía OPTIONS antes de cada POST/PUT/DELETE para preguntar
+                // si el servidor acepta el origen. Si OPTIONS requiere token, el navegador
+                // recibe un 403 y bloquea la petición real. Esta regla debe ir ANTES
+                // de .anyRequest().authenticated().
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 
                 // Rutas protegidas por rol: Solo los usuarios con el rol "ADMINISTRADOR" pueden tocar estas rutas
                 .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")

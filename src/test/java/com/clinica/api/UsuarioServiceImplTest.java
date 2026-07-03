@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +38,8 @@ import com.clinica.api.Repository.UsuarioRepository;
 import com.clinica.api.Services.ExpedienteService;
 import com.clinica.api.Services.MedicoService;
 import com.clinica.api.Services.UsuarioServiceImpl;
+
+import jakarta.persistence.EntityNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceImplTest {
@@ -130,7 +133,6 @@ class UsuarioServiceImplTest {
         when(usuarioRepository.save(any())).thenAnswer(i -> i.getArguments()[0]);
         when(centroRepository.findById(idCentro)).thenReturn(Optional.of(centro));
 
-        // CORRECCIÓN: Enseñamos al mock a responder a saveAndFlush en lugar de solo save
         EstudiantesModel estudianteGuardado = new EstudiantesModel();
         estudianteGuardado.setIdestudiante(UUID.randomUUID());
         when(estudianteRepository.saveAndFlush(any())).thenReturn(estudianteGuardado);
@@ -142,9 +144,59 @@ class UsuarioServiceImplTest {
         assertNotNull(resultado);
         assertEquals("estudiante@unah.hn", resultado.getCorreoInstitucional());
         
-        // CORRECCIÓN: Verificamos que se haya llamado a saveAndFlush
         verify(estudianteRepository, times(1)).saveAndFlush(any(EstudiantesModel.class));
         
         verify(expedienteService, times(1)).registrarExpediente(any(ExpedienteDTO.class));
+    }
+
+    // ========================================================================
+    // Tests para alternarEstadoCuenta
+    // ========================================================================
+
+    @Test
+    void alternarEstadoCuenta_usuarioActivo_pasaAInactivo() {
+        UUID idUsuario = UUID.randomUUID();
+        UsuarioModel usuario = new UsuarioModel();
+        usuario.setIdusuario(idUsuario);
+        usuario.setActivo(true);
+
+        when(usuarioRepository.findById(idUsuario)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.save(usuario)).thenReturn(usuario);
+
+        usuarioService.alternarEstadoCuenta(idUsuario);
+
+        assertFalse(usuario.getActivo(), "El usuario debería quedar como inactivo");
+        verify(usuarioRepository, times(1)).save(usuario);
+    }
+
+    @Test
+    void alternarEstadoCuenta_usuarioInactivo_pasaAActivo() {
+        UUID idUsuario = UUID.randomUUID();
+        UsuarioModel usuario = new UsuarioModel();
+        usuario.setIdusuario(idUsuario);
+        usuario.setActivo(false);
+
+        when(usuarioRepository.findById(idUsuario)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.save(usuario)).thenReturn(usuario);
+
+        usuarioService.alternarEstadoCuenta(idUsuario);
+
+        assertTrue(usuario.getActivo(), "El usuario debería quedar como activo");
+        verify(usuarioRepository, times(1)).save(usuario);
+    }
+
+    @Test
+    void alternarEstadoCuenta_usuarioNoExistente_lanzaExcepcion() {
+        UUID idUsuario = UUID.randomUUID();
+
+        when(usuarioRepository.findById(idUsuario)).thenReturn(Optional.empty());
+
+        EntityNotFoundException excepcion = assertThrows(
+            EntityNotFoundException.class,
+            () -> usuarioService.alternarEstadoCuenta(idUsuario)
+        );
+
+        assertEquals("El usuario especificado no existe.", excepcion.getMessage());
+        verify(usuarioRepository, times(0)).save(any());
     }
 }

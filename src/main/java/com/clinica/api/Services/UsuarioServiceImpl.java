@@ -1,6 +1,7 @@
 package com.clinica.api.Services;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import com.clinica.api.Repository.PersonaRepository;
 import com.clinica.api.Repository.RolRepository;
 import com.clinica.api.Repository.UsuarioRepository;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -155,5 +157,18 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public List<UsuarioModel> obtenerTodosLosUsuarios(){
         return usuarioRepository.findAll();
+    }
+
+    @Override
+    @Transactional
+    public void alternarEstadoCuenta(UUID idUsuario) {
+        
+        UsuarioModel usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EntityNotFoundException("El usuario especificado no existe."));
+
+        // Alternamos el estado actual (Si es true pasa a false, y viceversa)
+        usuario.setActivo(!usuario.getActivo());
+
+        usuarioRepository.save(usuario);
     }
 }

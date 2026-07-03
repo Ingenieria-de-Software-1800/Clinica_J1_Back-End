@@ -1,11 +1,15 @@
 package com.clinica.api.Controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,6 +61,14 @@ public class UsuarioController {
     public ResponseEntity<List<EmpleadoModel>> obtenerTodosLosUsuarios(){
         List<EmpleadoModel> empleados = empleadoService.obtenerTodosLosUsuarios();
         return ResponseEntity.status(HttpStatus.OK).body(empleados);
+    }
+
+    @PreAuthorize("hasAuthority('ADMINISTRADOR')")
+    @PatchMapping("/{idUsuario}/estado")
+    public ResponseEntity<String> alternarEstadoCuenta(@PathVariable UUID idUsuario) {
+        
+        usuarioService.alternarEstadoCuenta(idUsuario);
+        return ResponseEntity.ok("El estado de la cuenta ha sido actualizado correctamente.");
     }
 
 

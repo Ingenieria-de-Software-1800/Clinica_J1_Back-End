@@ -21,6 +21,7 @@ import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.RecetaRepository;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -104,6 +105,7 @@ public class ConsultaServiceImpl implements ConsultaService {
             String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
 
             return new com.clinica.api.DTO.HistorialConsultaDTO(
+                    consulta.getIdConsultas(),
                     consulta.getFecha(),
                     consulta.getCampo(),
                     consulta.getDiagnostico(),
@@ -112,7 +114,7 @@ public class ConsultaServiceImpl implements ConsultaService {
         }).toList();
     }
 
-     @Override
+         @Override
     @Transactional(readOnly = true)
     public ImprimirRecetaDTO imprimirReceta(java.util.UUID idConsulta) {
         ConsultaModel consulta = consultaRepository.findById(idConsulta)
@@ -167,6 +169,7 @@ public class ConsultaServiceImpl implements ConsultaService {
                 medicamentos
         );
     }
+
 
 
 }
