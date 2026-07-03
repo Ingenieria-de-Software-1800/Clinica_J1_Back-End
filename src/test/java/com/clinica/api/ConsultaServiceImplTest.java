@@ -5,11 +5,10 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -21,10 +20,19 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.AtencionMedicaDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
+import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.Models.EspecialidadModel;
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
+import com.clinica.api.Models.MedicamentoModel;
+import com.clinica.api.Models.MedicamentoRecetaModel;
+import com.clinica.api.Models.MedicoModel;
+import com.clinica.api.Models.PersonaModel;
+import com.clinica.api.Models.RecetaMedicaModel;
+import com.clinica.api.Models.UnidadModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
@@ -129,5 +137,118 @@ class ConsultaServiceImplTest {
 
         verify(informacionService, never()).actualizarMetricas(any(), any());
         verify(consultaRepository, never()).save(any());
+    }
+
+    //HU Imprimir Receta
+
+    private ConsultaModel consultaCompleta(UUID idConsulta, Integer diasReposo) {
+        PersonaModel personaPaciente = new PersonaModel();
+        personaPaciente.setPrimerNombre("Ana");
+        personaPaciente.setPrimerApellido("Martínez");
+
+        EstudiantesModel estudiante = new EstudiantesModel();
+        estudiante.setPersona(personaPaciente);
+        estudiante.setNoCuenta("20211000123");
+
+        ExpedienteModel expediente = new ExpedienteModel();
+        expediente.setEstudiante(estudiante);
+
+        PersonaModel personaMedico = new PersonaModel();
+        personaMedico.setPrimerNombre("Carlos");
+        personaMedico.setPrimerApellido("Rodríguez");
+
+        EmpleadoModel empleado = new EmpleadoModel();
+        empleado.setPersona(personaMedico);
+
+        EspecialidadModel especialidad = new EspecialidadModel();
+        especialidad.setNombreespecialidad("Medicina General");
+
+        MedicoModel medico = new MedicoModel();
+        medico.setEmpleado(empleado);
+        medico.setEspecialidad(especialidad);
+
+        CitaModel cita = new CitaModel();
+        cita.setMedico(medico);
+
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setIdConsultas(idConsulta);
+        consulta.setExpediente(expediente);
+        consulta.setCita(cita);
+        consulta.setFecha(LocalDate.of(2026, 6, 1));
+        return consulta;
+    }
+
+    @Test
+    void generarDocumentoImpresion_ConsultaNoExiste_LanzaResourceNotFound() {
+        UUID idConsulta = UUID.randomUUID();
+        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> consultaService.imprimirReceta(idConsulta));
+
+        verify(recetaRepository, never()).findByConsulta_IdConsultas(any());
+    }
+
+    @Test
+    void generarDocumentoImpresion_ConRecetaYMedicamentos_RetornaDatosCompletos() {
+        UUID idConsulta = UUID.randomUUID();
+        ConsultaModel consulta = consultaCompleta(idConsulta, 3);
+
+        // Medicamento CON unidad ya asignada por farmacia
+        UnidadModel unidadMg = new UnidadModel();
+        unidadMg.setUnidad("Miligramos (mg)");
+        MedicamentoModel amoxicilina = new MedicamentoModel();
+        amoxicilina.setNombre("Amoxicilina 500mg");
+        amoxicilina.setUnidad(unidadMg);
+
+        MedicamentoRecetaModel detalle1 = new MedicamentoRecetaModel();
+        detalle1.setMedicamento(amoxicilina);
+        detalle1.setCantidad(new BigDecimal("10.00"));
+        detalle1.setDosis("1 cada 8 horas");
+
+        // Medicamento SIN unidad todavía (farmacia aún no lo despacha) — debe llegar null, sin explotar
+        MedicamentoModel ibuprofeno = new MedicamentoModel();
+        ibuprofeno.setNombre("Ibuprofeno 400mg");
+        ibuprofeno.setUnidad(null);
+
+        MedicamentoRecetaModel detalle2 = new MedicamentoRecetaModel();
+        detalle2.setMedicamento(ibuprofeno);
+        detalle2.setCantidad(new BigDecimal("6.00"));
+        detalle2.setDosis("1 cada 12 horas");
+
+        RecetaMedicaModel receta = new RecetaMedicaModel();
+        receta.setDetallesReceta(java.util.List.of(detalle1, detalle2));
+
+        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
+        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(java.util.List.of(receta));
+
+        ImprimirRecetaDTO documento = consultaService.imprimirReceta(idConsulta);
+
+        assertNotNull(documento);
+        assertEquals("Ana Martínez", documento.getNombrePaciente());
+        assertEquals("20211000123", documento.getNoCuentaPaciente());
+        assertEquals("Carlos Rodríguez", documento.getNombreMedico());
+        assertEquals("Medicina General", documento.getEspecialidadMedico());
+        assertTrue(documento.isTieneReceta());
+        assertEquals(2, documento.getMedicamentos().size());
+        assertEquals("Amoxicilina 500mg", documento.getMedicamentos().get(0).getNombre());
+        assertEquals("Miligramos (mg)", documento.getMedicamentos().get(0).getUnidad());
+        assertEquals("Ibuprofeno 400mg", documento.getMedicamentos().get(1).getNombre());
+        assertEquals(null, documento.getMedicamentos().get(1).getUnidad());
+    }
+
+    @Test
+    void generarDocumentoImpresion_SinReceta_TieneRecetaFalseYListaVacia() {
+        UUID idConsulta = UUID.randomUUID();
+        ConsultaModel consulta = consultaCompleta(idConsulta, null);
+
+        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
+        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(java.util.Collections.emptyList());
+
+        ImprimirRecetaDTO documento = consultaService.imprimirReceta(idConsulta);
+
+        assertFalse(documento.isTieneReceta());
+        assertTrue(documento.getMedicamentos().isEmpty());
+        
     }
 }
