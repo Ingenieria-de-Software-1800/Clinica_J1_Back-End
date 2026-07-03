@@ -2,11 +2,14 @@ package com.clinica.api.Services;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.AtencionMedicaDTO;
+import com.clinica.api.DTO.HistorialConsultaDTO;
 import com.clinica.api.DTO.ImprimirRecetaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
@@ -86,32 +89,35 @@ public class ConsultaServiceImpl implements ConsultaService {
     }   
     
     @Override
-    @Transactional(readOnly = true) // readOnly mejora el rendimiento en consultas SELECT
-    public List<com.clinica.api.DTO.HistorialConsultaDTO> obtenerHistorialClinico(java.util.UUID idExpediente) {
+    @Transactional(readOnly = true)
+    public List<HistorialConsultaDTO> obtenerHistorialClinico(UUID idExpediente) {
         
-        // 1. Validar que el expediente exista antes de hacer la búsqueda pesada
+        // Fail-Fast: Verificación temprana
         if (!expedienteRepository.existsById(idExpediente)) {
             throw new IllegalArgumentException("El expediente indicado no existe en el sistema.");
         }
 
-        // 2. Obtener la lista ordenada desde la base de datos
-        List<com.clinica.api.Models.ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+        List<ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
 
-        // 3. Mapear de Modelos a DTOs
         return consultas.stream().map(consulta -> {
-            
-            // Navegamos por las llaves foráneas para armar el nombre del médico
-            com.clinica.api.Models.PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
+            // Navegación segura por el grafo de objetos
+            PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
             String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
 
-            return new com.clinica.api.DTO.HistorialConsultaDTO(
-                    consulta.getIdConsultas(),
-                    consulta.getFecha(),
-                    consulta.getCampo(),
-                    consulta.getDiagnostico(),
-                    nombreCompleto
+            // Verifica si existe la receta asociada
+            // Nota: Ajusta .getIdConsultas() al nombre exacto de la llave primaria de tu ConsultaModel (ej. idconsulta)
+            boolean tieneReceta = !recetaRepository.findByConsulta_IdConsultas(consulta.getIdConsultas()).isEmpty();
+
+            return new HistorialConsultaDTO(
+                consulta.getIdConsultas(),
+                consulta.getFecha(),
+                consulta.getCampo(),
+                consulta.getDiagnostico(),
+                nombreCompleto,
+                consulta.getDiasReposo(), 
+                tieneReceta               
             );
-        }).toList();
+        }).collect(Collectors.toList());
     }
 
          @Override

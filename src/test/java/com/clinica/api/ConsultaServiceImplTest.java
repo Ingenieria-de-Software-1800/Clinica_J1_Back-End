@@ -2,13 +2,19 @@ package com.clinica.api;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -20,6 +26,7 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.AtencionMedicaDTO;
+import com.clinica.api.DTO.HistorialConsultaDTO;
 import com.clinica.api.DTO.ImprimirRecetaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.CitaModel;
@@ -38,7 +45,6 @@ import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.RecetaRepository;
-
 import com.clinica.api.Services.ConsultaServiceImpl;
 import com.clinica.api.Services.EstudianteInformacionService;
 
@@ -54,6 +60,9 @@ class ConsultaServiceImplTest {
     @InjectMocks
     private ConsultaServiceImpl consultaService;
 
+    // ==========================================
+    // PRUEBAS DE REGISTRO DE ATENCION MEDICA
+    // ==========================================
 
     @Test
     void registrarAtencionMedica_DatosCorrectos_GuardaConsultaYActualizaInformacion() {
@@ -136,7 +145,7 @@ class ConsultaServiceImplTest {
                 () -> consultaService.registrarAtencionMedica(dto)
         );
 
-        // ✅ Mensaje exacto que lanza el servicio
+        // Mensaje exacto que lanza el servicio
         assertEquals("El expediente indicado no existe.",
                      excepcion.getMessage());
 
@@ -144,12 +153,79 @@ class ConsultaServiceImplTest {
         verify(consultaRepository, never()).save(any());
     }
 
-    //HU Imprimir Receta
+    // ==========================================
+    // PRUEBAS DE HISTORIAL CLINICO 
+    // ==========================================
+
+    @Test
+    void obtenerHistorialClinico_ConConsultas_RetornaListaTransformada() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        
+        PersonaModel persona = new PersonaModel();
+        persona.setPrimerNombre("Roberto");
+        persona.setPrimerApellido("Gomez");
+
+        EmpleadoModel empleado = new EmpleadoModel();
+        empleado.setPersona(persona);
+
+        MedicoModel medico = new MedicoModel();
+        medico.setEmpleado(empleado);
+
+        CitaModel cita = new CitaModel();
+        cita.setMedico(medico);
+
+        ConsultaModel consulta = new ConsultaModel();
+        consulta.setIdConsultas(UUID.randomUUID());
+        consulta.setFecha(LocalDate.of(2026, 5, 20));
+        consulta.setCampo("Psicologia");
+        consulta.setDiagnostico("Estres academico");
+        consulta.setCita(cita);
+        consulta.setDiasReposo(0);
+
+        when(expedienteRepository.existsById(idExpediente)).thenReturn(true);
+        when(consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente))
+            .thenReturn(List.of(consulta));
+        when(recetaRepository.findByConsulta_IdConsultas(consulta.getIdConsultas()))
+            .thenReturn(Collections.emptyList());
+
+        // Act
+        List<HistorialConsultaDTO> resultado = consultaService.obtenerHistorialClinico(idExpediente);
+
+        // Assert
+        assertFalse(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertEquals(LocalDate.of(2026, 5, 20), resultado.get(0).getFecha());
+        assertEquals("Roberto Gomez", resultado.get(0).getNombreMedico());
+        
+        verify(consultaRepository, times(1)).findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+        verify(recetaRepository, times(1)).findByConsulta_IdConsultas(consulta.getIdConsultas());
+    }
+
+    @Test
+    void obtenerHistorialClinico_ExpedienteNoExiste_LanzaException() {
+        // Arrange
+        UUID idExpediente = UUID.randomUUID();
+        when(expedienteRepository.existsById(idExpediente)).thenReturn(false);
+
+        // Act & Assert
+        IllegalArgumentException excepcion = assertThrows(
+            IllegalArgumentException.class, 
+            () -> consultaService.obtenerHistorialClinico(idExpediente)
+        );
+
+        assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
+        verify(consultaRepository, never()).findByExpediente_IdexpedienteOrderByFechaDesc(any());
+    }
+
+    // ==========================================
+    // PRUEBAS DE IMPRESION DE RECETA
+    // ==========================================
 
     private ConsultaModel consultaCompleta(UUID idConsulta, Integer diasReposo) {
         PersonaModel personaPaciente = new PersonaModel();
         personaPaciente.setPrimerNombre("Ana");
-        personaPaciente.setPrimerApellido("Martínez");
+        personaPaciente.setPrimerApellido("Martinez");
 
         EstudiantesModel estudiante = new EstudiantesModel();
         estudiante.setPersona(personaPaciente);
@@ -160,7 +236,7 @@ class ConsultaServiceImplTest {
 
         PersonaModel personaMedico = new PersonaModel();
         personaMedico.setPrimerNombre("Carlos");
-        personaMedico.setPrimerApellido("Rodríguez");
+        personaMedico.setPrimerApellido("Rodriguez");
 
         EmpleadoModel empleado = new EmpleadoModel();
         empleado.setPersona(personaMedico);
@@ -211,7 +287,7 @@ class ConsultaServiceImplTest {
         detalle1.setCantidad(new BigDecimal("10.00"));
         detalle1.setDosis("1 cada 8 horas");
 
-        // Medicamento SIN unidad todavía (farmacia aún no lo despacha) — debe llegar null, sin explotar
+        // Medicamento SIN unidad todavia (farmacia aun no lo despacha)
         MedicamentoModel ibuprofeno = new MedicamentoModel();
         ibuprofeno.setNombre("Ibuprofeno 400mg");
         ibuprofeno.setUnidad(null);
@@ -222,24 +298,24 @@ class ConsultaServiceImplTest {
         detalle2.setDosis("1 cada 12 horas");
 
         RecetaMedicaModel receta = new RecetaMedicaModel();
-        receta.setDetallesReceta(java.util.List.of(detalle1, detalle2));
+        receta.setDetallesReceta(List.of(detalle1, detalle2));
 
         when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
-        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(java.util.List.of(receta));
+        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(List.of(receta));
 
         ImprimirRecetaDTO documento = consultaService.imprimirReceta(idConsulta);
 
         assertNotNull(documento);
-        assertEquals("Ana Martínez", documento.getNombrePaciente());
+        assertEquals("Ana Martinez", documento.getNombrePaciente());
         assertEquals("20211000123", documento.getNoCuentaPaciente());
-        assertEquals("Carlos Rodríguez", documento.getNombreMedico());
+        assertEquals("Carlos Rodriguez", documento.getNombreMedico());
         assertEquals("Medicina General", documento.getEspecialidadMedico());
         assertTrue(documento.isTieneReceta());
         assertEquals(2, documento.getMedicamentos().size());
         assertEquals("Amoxicilina 500mg", documento.getMedicamentos().get(0).getNombre());
         assertEquals("Miligramos (mg)", documento.getMedicamentos().get(0).getUnidad());
         assertEquals("Ibuprofeno 400mg", documento.getMedicamentos().get(1).getNombre());
-        assertEquals(null, documento.getMedicamentos().get(1).getUnidad());
+        assertNull(documento.getMedicamentos().get(1).getUnidad());
     }
 
     @Test
@@ -248,12 +324,11 @@ class ConsultaServiceImplTest {
         ConsultaModel consulta = consultaCompleta(idConsulta, null);
 
         when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
-        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(java.util.Collections.emptyList());
+        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(Collections.emptyList());
 
         ImprimirRecetaDTO documento = consultaService.imprimirReceta(idConsulta);
 
         assertFalse(documento.isTieneReceta());
         assertTrue(documento.getMedicamentos().isEmpty());
-        
     }
 }

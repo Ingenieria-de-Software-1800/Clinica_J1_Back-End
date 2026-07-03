@@ -17,4 +17,8 @@ public class HistorialConsultaDTO {
     private String areaAtencion;
     private String diagnostico;
     private String nombreMedico;
+
+    // --- NUEVAS BANDERAS PARA EL FRONTEND ---
+    private Integer diasReposo;
+    private boolean tieneReceta;
 }
