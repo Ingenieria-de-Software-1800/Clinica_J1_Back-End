@@ -28,15 +28,18 @@ public class ConsultaController {
 
     private final ConsultaService consultaService;
 
-    @PreAuthorize("hasAuthority('DOCTORES')")
+    @PreAuthorize("hasAnyAuthority('DOCTORES', 'MEDICO')")
     @PostMapping("/atencion")
-    public ResponseEntity<?> registrarAtencion(@Valid @RequestBody AtencionMedicaDTO dto) {
-        try {
-            ConsultaModel consultaGuardada = consultaService.registrarAtencionMedica(dto);
-            return new ResponseEntity<>(consultaGuardada, HttpStatus.CREATED);
-        } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<java.util.Map<String, Object>> registrarAtencionMedica(@Valid @RequestBody AtencionMedicaDTO dto) {
+        
+        ConsultaModel consultaGuardada = consultaService.registrarAtencionMedica(dto);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+            java.util.Map.of(
+                "mensaje", "Consulta guardada exitosamente",
+                "idConsulta", consultaGuardada.getIdConsultas() 
+            )
+        );
     }
 
     @GetMapping("/{idExpediente}/historial")

@@ -33,6 +33,7 @@ import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Models.ConsultaModel;
 import com.clinica.api.Models.EmpleadoModel;
 import com.clinica.api.Models.EspecialidadModel;
+import com.clinica.api.Models.EstadoCitasModel; // NUEVO IMPORT
 import com.clinica.api.Models.EstudiantesModel;
 import com.clinica.api.Models.ExpedienteModel;
 import com.clinica.api.Models.MedicamentoModel;
@@ -43,6 +44,7 @@ import com.clinica.api.Models.RecetaMedicaModel;
 import com.clinica.api.Models.UnidadModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
+import com.clinica.api.Repository.EstadoCitasRepository; // NUEVO IMPORT
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.RecetaRepository;
 import com.clinica.api.Services.ConsultaServiceImpl;
@@ -56,6 +58,9 @@ class ConsultaServiceImplTest {
     @Mock private CitaRepository citaRepository;
     @Mock private EstudianteInformacionService informacionService;
     @Mock private RecetaRepository recetaRepository;
+    
+    // NUEVA DEPENDENCIA MOCKEADA
+    @Mock private EstadoCitasRepository estadoCitasRepository; 
 
     @InjectMocks
     private ConsultaServiceImpl consultaService;
@@ -93,6 +98,12 @@ class ConsultaServiceImplTest {
         lenient().when(consultaRepository.existsByCita_Idcita(dto.getIdCita()))
                  .thenReturn(false);
 
+        // STUB DE LA NUEVA REGLA DE NEGOCIO (Estado Atendida)
+        EstadoCitasModel estadoAtendidaMock = new EstadoCitasModel();
+        estadoAtendidaMock.setEstado("Atendida");
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Atendida"))
+                 .thenReturn(Optional.of(estadoAtendidaMock));
+
         when(consultaRepository.save(any(ConsultaModel.class)))
                 .thenAnswer(i -> i.getArguments()[0]);
 
@@ -106,6 +117,9 @@ class ConsultaServiceImplTest {
 
         verify(informacionService, times(1)).actualizarMetricas(estudianteMock, dto);
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
+        
+        // Verificamos que la cita se haya actualizado en la base de datos
+        verify(citaRepository, times(1)).save(any(CitaModel.class)); 
     }
 
     @Test
@@ -145,7 +159,6 @@ class ConsultaServiceImplTest {
                 () -> consultaService.registrarAtencionMedica(dto)
         );
 
-        // Mensaje exacto que lanza el servicio
         assertEquals("El expediente indicado no existe.",
                      excepcion.getMessage());
 

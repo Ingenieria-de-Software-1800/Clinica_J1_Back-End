@@ -22,6 +22,7 @@ import com.clinica.api.Models.PersonaModel;
 import com.clinica.api.Models.RecetaMedicaModel;
 import com.clinica.api.Repository.CitaRepository;
 import com.clinica.api.Repository.ConsultaRepository;
+import com.clinica.api.Repository.EstadoCitasRepository;
 import com.clinica.api.Repository.ExpedienteRepository;
 import com.clinica.api.Repository.RecetaRepository;
 
@@ -44,6 +45,8 @@ public class ConsultaServiceImpl implements ConsultaService {
     private final EstudianteInformacionService informacionService;
     private final RecetaRepository recetaRepository;
 
+    private final EstadoCitasRepository estadoCitasRepository;
+
 @Override
     @Transactional
     public ConsultaModel registrarAtencionMedica(AtencionMedicaDTO dto) {
@@ -55,7 +58,7 @@ public class ConsultaServiceImpl implements ConsultaService {
         CitaModel cita = citaRepository.findById(dto.getIdCita())
                 .orElseThrow(() -> new IllegalArgumentException("La cita médica indicada no existe."));
 
-        //Validación de duplicidad
+        // Validación de duplicidad
         if (consultaRepository.existsByCita_Idcita(dto.getIdCita())) {
             throw new IllegalArgumentException("Error: Ya existe una consulta médica registrada para esta cita.");
         }
@@ -84,10 +87,23 @@ public class ConsultaServiceImpl implements ConsultaService {
         nuevaConsulta.setDiagnostico(notaClinica);
         nuevaConsulta.setFecha(LocalDate.now());
 
+        // ==========================================================
         // 4. Guardar Consulta
-        return consultaRepository.save(nuevaConsulta);
-    }   
-    
+        // ==========================================================
+        ConsultaModel consultaGuardada = consultaRepository.save(nuevaConsulta);
+
+        // ==========================================================
+        // 5. Marcar la Cita como Atendida
+        // ==========================================================
+        com.clinica.api.Models.EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Atendida")
+            .orElseGet(() -> estadoCitasRepository.findByEstadoIgnoreCase("Finalizada")
+            .orElseThrow(() -> new IllegalStateException("Estado 'Atendida' o 'Finalizada' no existe en la base de datos.")));
+        
+        cita.setEstadoCita(estadoAtendida);
+        citaRepository.save(cita); // Actualizamos el estado en la base de datos
+
+        return consultaGuardada;
+    }
     @Override
     @Transactional(readOnly = true)
     public List<HistorialConsultaDTO> obtenerHistorialClinico(UUID idExpediente) {

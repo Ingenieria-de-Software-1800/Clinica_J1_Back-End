@@ -34,7 +34,7 @@ public class NotaPsicologicaController {
      * Restringido: Solo Médico o Psicólogo pueden llamar este endpoint.
      * El servicio interno filtra si el médico tiene acceso a las notas.
      */
-    @PreAuthorize("hasAnyAuthority('PSICOLOGO', 'DOCTORES')")
+    @PreAuthorize("hasAnyAuthority('PSICOLOGO', 'DOCTORES', 'MEDICO')")
     @GetMapping("/expediente/{idExpediente}")
     public ResponseEntity<List<NotaPsicologicaModel>> obtenerNotas(
             @PathVariable UUID idExpediente,
