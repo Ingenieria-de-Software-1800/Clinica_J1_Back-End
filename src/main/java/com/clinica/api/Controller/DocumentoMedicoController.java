@@ -25,7 +25,7 @@ public class DocumentoMedicoController {
      * Endpoint para obtener los datos de la constancia de incapacidad.
      * Criterio de Aceptación: Acceso habilitado para Médico y Recepción.
      */
-    @PreAuthorize("hasAnyAuthority('DOCTORES', 'MEDICO', 'RECEPCION')")
+    @PreAuthorize("hasAnyAuthority('DOCTORES', 'MEDICO', 'RECEPCIONISTA')")
     @GetMapping("/incapacidad/{idConsulta}")
     public ResponseEntity<ConstanciaIncapacidadDTO> obtenerConstanciaIncapacidad(@PathVariable UUID idConsulta) {
         ConstanciaIncapacidadDTO constancia = documentoService.generarConstanciaIncapacidadDTO(idConsulta);

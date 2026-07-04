@@ -1,8 +1,10 @@
 package com.clinica.api.Controller;
 
-
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.AgendaDiariaDTO;
+import com.clinica.api.DTO.CancelarCitaDTO;
 import com.clinica.api.DTO.CitaDTO;
+import com.clinica.api.DTO.CitaResponseDTO;
 import com.clinica.api.Models.CitaModel;
 import com.clinica.api.Services.CitaService;
 
@@ -31,69 +35,67 @@ public class CitaController {
     private final CitaService citaService;
 
     @PostMapping("/agendar")
-    public ResponseEntity<?> agendarCita(@Valid @RequestBody CitaDTO dto) {
-        try {
-            CitaModel citaAgendada = citaService.agendarCita(dto);
-            return new ResponseEntity<>(citaAgendada, HttpStatus.CREATED);
-            
-        } catch (IllegalStateException e) {
-            // Error 409 Conflict: El horario ya está ocupado
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
-            
-        } catch (IllegalArgumentException e) {
-            // Error 400 Bad Request: Faltan requisitos como el expediente o IDs no válidos
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Map<String, Object>> agendarCita(@Valid @RequestBody CitaDTO dto) {
+
+        CitaModel citaAgendada = citaService.agendarCita(dto);
+        
+        // Retorno seguro y exacto para el Front-End
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+            Map.of(
+                "mensaje", "Cita agendada con éxito",
+                "id", citaAgendada.getIdcita()
+            )
+        );
     }
 
     @GetMapping("/medico/{idMedico}/agenda")
-    public ResponseEntity<?> obtenerAgendaDelMedico(
+    public ResponseEntity<List<AgendaDiariaDTO>> obtenerAgendaDelMedico(
             @PathVariable UUID idMedico,
-            @RequestParam(required = false) java.time.LocalDate fecha) {
+            @RequestParam(required = false) LocalDate fecha) {
         
-        try {
-            // Si el cliente no especifica fecha, se asigna la fecha actual (Criterio 1)
-            java.time.LocalDate fechaConsulta = (fecha != null) ? fecha : java.time.LocalDate.now();
-            
-            List<AgendaDiariaDTO> agenda = citaService.obtenerAgendaDiaria(idMedico, fechaConsulta);
-            
-            // Si la agenda está vacía, se devuelve HTTP 200 OK con lista vacía.
-            // El Front-End será el responsable de leer la lista vacía y mostrar el mensaje "No hay citas programadas para hoy" (Criterio 2)
-            return ResponseEntity.ok(agenda);
-            
-        } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        }
+        LocalDate fechaConsulta = (fecha != null) ? fecha : LocalDate.now();
+        List<AgendaDiariaDTO> agenda = citaService.obtenerAgendaDiaria(idMedico, fechaConsulta);
+        
+        return ResponseEntity.ok(agenda);
     }
-
 
     @PatchMapping("/{idCita}/cancelar")
-    public ResponseEntity<?> cancelarCita(
-            @PathVariable java.util.UUID idCita,
-            @jakarta.validation.Valid @RequestBody com.clinica.api.DTO.CancelarCitaDTO dto) {
-        try {
-            CitaModel citaCancelada = citaService.cancelarCita(idCita, dto);
-            return ResponseEntity.ok(citaCancelada);
-        } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.BAD_REQUEST);
-        } catch (IllegalStateException e) {
-            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.CONFLICT);
-        }
+    public ResponseEntity<Map<String, Object>> cancelarCita(
+            @PathVariable UUID idCita, 
+            @Valid @RequestBody CancelarCitaDTO dto) { 
+            
+        CitaModel citaCancelada = citaService.cancelarCita(idCita, dto);
+        
+        // Incluimos la llave "estado" extrayéndola de manera segura
+        return ResponseEntity.ok(
+            Map.of(
+                "mensaje", "Cita cancelada con éxito",
+                "id", citaCancelada.getIdcita(),
+                "estado", citaCancelada.getEstadoCita() != null ? citaCancelada.getEstadoCita().getEstado() : "Cancelada"
+            )
+        );
     }
 
-
     @GetMapping("/estudiante/{idExpediente}")
-    public ResponseEntity<List<CitaModel>> obtenerCitasDeExpediente(@PathVariable UUID idExpediente) {
+    public ResponseEntity<List<CitaResponseDTO>> obtenerCitasDeExpediente(@PathVariable UUID idExpediente) {
         List<CitaModel> citas = citaService.obtenerCitasPorExpediente(idExpediente);
         
-        // Si no hay citas, devolvemos un 204 No Content en lugar de un error 404 o una lista vacía con 200 (opcional, pero buena práctica)
         if (citas.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
         
-        return ResponseEntity.ok(citas);
+        // Aplicando el DTO para mantener la arquitectura limpia (Reemplaza al HashMap)
+        List<CitaResponseDTO> respuesta = citas.stream()
+            .map(cita -> {
+                CitaResponseDTO dto = new CitaResponseDTO();
+                dto.setIdCita(cita.getIdcita());
+                dto.setFecha(cita.getFecha());
+                dto.setHoraInicio(cita.getHorainicio());
+                dto.setEstado(cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Pendiente");
+                return dto;
+            })
+            .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(respuesta);
     }
-
 }
-
-
