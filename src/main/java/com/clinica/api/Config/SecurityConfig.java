@@ -56,6 +56,14 @@ public class SecurityConfig {
                 
                 // Rutas protegidas por rol: Solo los usuarios con el rol "ADMINISTRADOR" pueden tocar estas rutas
                 .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")
+
+                // HU-37: "Mis Citas" es un listado personal — exclusivo del rol ESTUDIANTES
+                .requestMatchers(HttpMethod.GET, "/api/citas/estudiante/**").hasAuthority("ESTUDIANTES")
+
+                // HU-37: el agendamiento ya lo usan Admin/Recepción (agendan por el estudiante);
+                // se SUMA acceso para ESTUDIANTES (auto-agendamiento), sin quitarle el acceso a los roles existentes.
+                .requestMatchers(HttpMethod.POST, "/api/citas/agendar")
+                    .hasAnyAuthority("ESTUDIANTES", "ADMINISTRADOR", "RECEPCIONISTA")
                 
                 // El candado final: Cualquier otra ruta que no esté en la lista anterior, exige un Token JWT válido
                 .anyRequest().authenticated()
