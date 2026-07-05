@@ -76,26 +76,15 @@ public class CitaController {
         );
     }
 
+    
+
     @GetMapping("/estudiante/{idExpediente}")
-    public ResponseEntity<List<CitaResponseDTO>> obtenerCitasDeExpediente(@PathVariable UUID idExpediente) {
-        List<CitaModel> citas = citaService.obtenerCitasPorExpediente(idExpediente);
+    public ResponseEntity<List<CitaResponseDTO>> abtenerCitaExpediente (@PathVariable UUID idExpediente) {
+        List<CitaResponseDTO> citas = citaService.obtenerCitasPorExpediente(idExpediente);
         
         if (citas.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
-        
-        // Aplicando el DTO para mantener la arquitectura limpia (Reemplaza al HashMap)
-        List<CitaResponseDTO> respuesta = citas.stream()
-            .map(cita -> {
-                CitaResponseDTO dto = new CitaResponseDTO();
-                dto.setIdCita(cita.getIdcita());
-                dto.setFecha(cita.getFecha());
-                dto.setHoraInicio(cita.getHorainicio());
-                dto.setEstado(cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Pendiente");
-                return dto;
-            })
-            .collect(Collectors.toList());
-        
-        return ResponseEntity.ok(respuesta);
+            return ResponseEntity.ok(citas);
     }
 }

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import static org.mockito.Mockito.lenient;
@@ -25,9 +26,12 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.ModuloCitas.CitaDTO;
+import com.clinica.api.DTO.ModuloCitas.CitaResponseDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
 import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
@@ -304,40 +308,78 @@ class CitaServiceImplTest {
         verify(citaRepository, never()).save(any(CitaModel.class));
     }
 
-    // Agrega esto dentro de la clase CitaServiceImplTest
+    // ==========================================
+    // PRUEBAS DE "MIS CITAS" (HU-37)
+    // ==========================================
 
     @Test
-    void obtenerCitasPorExpediente_RetornaListaDeCitas() {
-        // 1. Arrange (Preparar)
+    void obtenerCitasPorExpediente_ExpedienteNoExiste_LanzaResourceNotFound() {
+        UUID idExpediente = UUID.randomUUID();
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> citaService.obtenerCitasPorExpediente(idExpediente));
+
+        verify(citaRepository, never())
+                .findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(any(), any());
+    }
+
+    @Test
+    void obtenerCitasPorExpediente_ConCitas_RetornaListaOrdenadaYTransformada() {
         UUID idExpediente = UUID.randomUUID();
         UUID idEstudiante = UUID.randomUUID();
-        
-        // Simulamos el estudiante y el expediente
-        com.clinica.api.Models.ModuloExpedientes.EstudiantesModel estudianteMock = new com.clinica.api.Models.ModuloExpedientes.EstudiantesModel();
+
+        EstudiantesModel estudianteMock = new EstudiantesModel();
         estudianteMock.setIdestudiante(idEstudiante);
-        
-        com.clinica.api.Models.ModuloExpedientes.ExpedienteModel expedienteMock = new com.clinica.api.Models.ModuloExpedientes.ExpedienteModel();
-        expedienteMock.setIdexpediente(idExpediente);
+
+        ExpedienteModel expedienteMock = new ExpedienteModel();
         expedienteMock.setEstudiante(estudianteMock);
 
+        EstadoCitasModel estado = new EstadoCitasModel();
+        estado.setEstado("Confirmada");
+
         CitaModel cita1 = new CitaModel();
+        cita1.setIdcita(UUID.randomUUID());
+        cita1.setFecha(LocalDate.of(2026, 8, 1));
+        cita1.setHorainicio(LocalTime.of(9, 0));
+        cita1.setEstadoCita(estado);
+
+        // Cita con estado nulo: debe mapear a "Sin estado", sin explotar
         CitaModel cita2 = new CitaModel();
-        List<CitaModel> listaMock = List.of(cita1, cita2);
+        cita2.setIdcita(UUID.randomUUID());
+        cita2.setFecha(LocalDate.of(2026, 8, 10));
+        cita2.setHorainicio(LocalTime.of(14, 0));
+        cita2.setEstadoCita(null);
 
-        // Cuando el servicio busque el expediente, devolvemos el mock
-        when(expedienteRepository.findById(idExpediente)).thenReturn(java.util.Optional.of(expedienteMock));
-        
-        // Cuando busque las citas por el ID del estudiante, devolvemos la lista
-        when(citaRepository.findByEstudiante_IdestudianteOrderByFechaDescHorainicioDesc(idEstudiante))
-            .thenReturn(listaMock);
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(expedienteMock));
+        when(citaRepository.findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
+                eq(idEstudiante), any(LocalDate.class)))
+                .thenReturn(List.of(cita1, cita2));
 
-        // 2. Act (Actuar)
-        List<CitaModel> resultado = citaService.obtenerCitasPorExpediente(idExpediente);
+        List<CitaResponseDTO> resultado = citaService.obtenerCitasPorExpediente(idExpediente);
 
-        // 3. Assert (Verificar)
-        assertNotNull(resultado);
         assertEquals(2, resultado.size());
+        assertEquals(LocalDate.of(2026, 8, 1), resultado.get(0).getFecha());
+        assertEquals("Confirmada", resultado.get(0).getEstado());
+        assertEquals("Sin estado", resultado.get(1).getEstado());
         verify(expedienteRepository, times(1)).findById(idExpediente);
-        verify(citaRepository, times(1)).findByEstudiante_IdestudianteOrderByFechaDescHorainicioDesc(idEstudiante);
+    }
+
+    @Test
+    void obtenerCitasPorExpediente_SinCitas_RetornaListaVacia() {
+        UUID idExpediente = UUID.randomUUID();
+        EstudiantesModel estudianteMock = new EstudiantesModel();
+        estudianteMock.setIdestudiante(UUID.randomUUID());
+        ExpedienteModel expedienteMock = new ExpedienteModel();
+        expedienteMock.setEstudiante(estudianteMock);
+
+        when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(expedienteMock));
+        when(citaRepository.findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
+                any(), any(LocalDate.class)))
+                .thenReturn(java.util.Collections.emptyList());
+
+        List<CitaResponseDTO> resultado = citaService.obtenerCitasPorExpediente(idExpediente);
+
+        assertTrue(resultado.isEmpty());
     }
 }
