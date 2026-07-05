@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
 import com.clinica.api.DTO.ModuloMedicos.MedicoAuthDTO;
 import com.clinica.api.DTO.ModuloMedicos.ObtenerMedicoDTO;
+import com.clinica.api.Mappers.ModuloMedicos.MedicoMapper; // ← NUEVO IMPORT DEL MAPPER
 import com.clinica.api.Mappers.ModuloMedicos.TurnoHorarioMapper;
 import com.clinica.api.Models.Enums.TurnoEnum;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
@@ -24,11 +25,6 @@ import lombok.RequiredArgsConstructor;
  * Responsabilidad: orquestar los casos de uso del módulo de médicos.
  * Este servicio NO contiene lógica de mapping ni de conversión de datos;
  * delega esas responsabilidades a componentes especializados.
- *
- * BONUS (mejora futura): la construcción de 'nombreCompleto' está duplicada
- * en dos métodos. Cuando crezcas el módulo, extrae esa lógica a un
- * MedicoMapper (@Component) para eliminar la duplicación DRY y aislar
- * completamente el mapping en su propia clase.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,7 +33,9 @@ public class MedicoServiceImpl implements MedicoService {
     private final MedicoRepository medicoRepository;
     private final EspecialidadRepository especialidadRepository;
     private final HorarioMedicoService horarioMedicoService;
-    private final TurnoHorarioMapper turnoHorarioMapper; // ← NUEVA DEPENDENCIA inyectada por Lombok
+    
+    private final TurnoHorarioMapper turnoHorarioMapper; 
+    private final MedicoMapper medicoMapper;
 
     @Override
     @Transactional
@@ -45,11 +43,8 @@ public class MedicoServiceImpl implements MedicoService {
         List<MedicoModel> medicos = medicoRepository.findAllWithDetails();
 
         return medicos.stream().map(medico -> {
-            // BONUS: esta construcción también existe en obtenerPerfilMedicoAutenticado.
-            // Candidato a extraerse en un MedicoMapper.
-            String nombreCompleto = medico.getEmpleado().getPersona().getPrimerNombre() + " " +
-                                    medico.getEmpleado().getPersona().getPrimerApellido();
-
+            
+            String nombreCompleto = medicoMapper.obtenerNombreCompleto(medico);
             String resumenHorario = "Configurable en gestión de horarios";
 
             return new ObtenerMedicoDTO(
@@ -68,9 +63,7 @@ public class MedicoServiceImpl implements MedicoService {
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
                         "No se encontró un perfil de médico asociado."));
 
-        // BONUS: duplicación de nombreCompleto — ver comentario en obtenerTodosLosMedicos.
-        String nombreCompleto = medico.getEmpleado().getPersona().getPrimerNombre() + " " +
-                                medico.getEmpleado().getPersona().getPrimerApellido();
+        String nombreCompleto = medicoMapper.obtenerNombreCompleto(medico);
 
         return new MedicoAuthDTO(medico.getIdmedico(), nombreCompleto);
     }
@@ -87,12 +80,9 @@ public class MedicoServiceImpl implements MedicoService {
 
         MedicoModel medicoGuardado = medicoRepository.save(nuevoMedico);
 
-        // ← CAMBIO CLAVE: el servicio ya no sabe "cómo se construye un bloque".
+        //El servicio ya no sabe "cómo se construye un bloque".
         // Delega la conversión al componente experto y recibe el resultado listo.
         List<HorarioBloqueDTO> bloques = turnoHorarioMapper.convertirTurnoABloques(turno);
         horarioMedicoService.configurarCuadricula(medicoGuardado.getIdmedico(), bloques);
     }
-
-    // ← ELIMINADO: private List<HorarioBloqueDTO> generarPlantillaHorario(TurnoEnum turno)
-    // Esa lógica ahora vive en TurnoHorarioMapper donde le corresponde.
 }

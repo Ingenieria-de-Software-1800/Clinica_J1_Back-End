@@ -22,8 +22,7 @@ public class UserDetailServiceImpl implements UserDetailsService {
 
     private final UsuarioRepository usuarioRepository;
     
-    // ❌ Se eliminó "private UsuarioModel usuarioModel;" 
-    // Los servicios NUNCA deben guardar estado (datos de un usuario) a nivel de clase.
+
 
     @Override
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
@@ -40,7 +39,7 @@ public class UserDetailServiceImpl implements UserDetailsService {
         return new User(
             usuario.getCorreoInstitucional(),
             usuario.getUsuariopassword(),
-            isActive, // 1. enabled: ¡AQUÍ ESTÁ LA MAGIA DE TU HU!
+            isActive, 
             true,     // 2. accountNonExpired: (La cuenta no ha caducado)
             true,     // 3. credentialsNonExpired: (La contraseña no ha caducado)
             true,     // 4. accountNonLocked: (La cuenta no está bloqueada por intentos fallidos)
