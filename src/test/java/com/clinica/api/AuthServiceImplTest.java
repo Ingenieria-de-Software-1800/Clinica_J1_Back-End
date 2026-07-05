@@ -21,12 +21,12 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.clinica.api.Config.JwtUtil;
-import com.clinica.api.DTO.AuthResponseDTO;
-import com.clinica.api.DTO.LoginDTO;
-import com.clinica.api.Models.RolModel;
-import com.clinica.api.Models.UsuarioModel;
-import com.clinica.api.Repository.UsuarioRepository;
-import com.clinica.api.Services.AuthServiceImpl;
+import com.clinica.api.DTO.ModuloLogin.AuthResponseDTO;
+import com.clinica.api.DTO.ModuloLogin.LoginDTO;
+import com.clinica.api.Models.ModuloUsuarios.RolModel;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
+import com.clinica.api.Repository.ModuloLogin.UsuarioRepository;
+import com.clinica.api.Services.ModuloLogin.AuthServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {

@@ -22,14 +22,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.ExpedienteDTO;
-import com.clinica.api.Models.EstudiantesModel;
-import com.clinica.api.Models.ExpedienteModel;
-import com.clinica.api.Models.TiposDeSangreModel;
-import com.clinica.api.Repository.EstudianteRepository;
-import com.clinica.api.Repository.ExpedienteRepository;
-import com.clinica.api.Repository.TiposDeSangreRepository;
-import com.clinica.api.Services.ExpedienteServiceImpl;
+import com.clinica.api.DTO.ModuloExpedientes.ExpedienteDTO;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.clinica.api.Models.ModuloExpedientes.TiposDeSangreModel;
+import com.clinica.api.Repository.ModuloExpedientes.EstudianteRepository;
+import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
+import com.clinica.api.Repository.ModuloExpedientes.TiposDeSangreRepository;
+import com.clinica.api.Services.ModuloExpedientes.ExpedienteServiceImpl;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -218,11 +218,11 @@ class ExpedienteServiceImplTest {
     void actualizarTipoSangre_DatosValidos_ActualizaYGuardaExitosamente() {
         // Arrange
         UUID idExpediente = UUID.randomUUID();
-        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO();
         dto.setIdTipoSangre(UUID.randomUUID());
 
         ExpedienteModel expedienteMock = new ExpedienteModel();
-        com.clinica.api.Models.TiposDeSangreModel nuevaSangreMock = new com.clinica.api.Models.TiposDeSangreModel();
+        com.clinica.api.Models.ModuloExpedientes.TiposDeSangreModel nuevaSangreMock = new com.clinica.api.Models.ModuloExpedientes.TiposDeSangreModel();
         nuevaSangreMock.setTipoSangre("O+"); // Ajusta al nombre real de tu campo si es distinto
 
         when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(expedienteMock));
@@ -243,7 +243,7 @@ class ExpedienteServiceImplTest {
     void actualizarTipoSangre_ExpedienteNoExiste_LanzaException() {
         // Arrange
         UUID idExpediente = UUID.randomUUID();
-        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO();
         
         when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.empty());
 
@@ -262,7 +262,7 @@ class ExpedienteServiceImplTest {
     void actualizarTipoSangre_TipoSangreNoExiste_LanzaException() {
         // Arrange
         UUID idExpediente = UUID.randomUUID();
-        com.clinica.api.DTO.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ActualizarTipoSangreDTO();
+        com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO dto = new com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO();
         dto.setIdTipoSangre(UUID.randomUUID());
 
         when(expedienteRepository.findById(idExpediente)).thenReturn(Optional.of(new ExpedienteModel()));

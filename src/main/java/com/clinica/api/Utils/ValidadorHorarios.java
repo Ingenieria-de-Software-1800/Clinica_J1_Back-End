@@ -6,7 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.clinica.api.DTO.HorarioBloqueDTO;
+import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
 
 @Component
 public class ValidadorHorarios {

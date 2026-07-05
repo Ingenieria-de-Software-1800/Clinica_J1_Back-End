@@ -17,9 +17,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.Models.CargoModel;
-import com.clinica.api.Repository.CargoRepository;
-import com.clinica.api.Services.CargoServiceImpl;
+import com.clinica.api.Models.ModuloUsuarios.CargoModel;
+import com.clinica.api.Repository.ModuloUsuarios.CargoRepository;
+import com.clinica.api.Services.ModuloUsuarios.CargoServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class CargoServiceImplTest {

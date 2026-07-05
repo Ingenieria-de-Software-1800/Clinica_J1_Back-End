@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
-import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

@@ -24,14 +24,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.HorarioBloqueDTO;
-import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.HorarioMedicoModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Repository.CitaRepository;
-import com.clinica.api.Repository.HorarioMedicoRepository;
-import com.clinica.api.Repository.MedicoRepository;
-import com.clinica.api.Services.HorarioMedicoServiceImpl;
+import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloMedicos.HorarioMedicoModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Repository.ModuloCitas.CitaRepository;
+import com.clinica.api.Repository.ModuloMedicos.HorarioMedicoRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Services.ModuloMedicos.HorarioMedicoServiceImpl;
 import com.clinica.api.Utils.ValidadorHorarios;
 
 @ExtendWith(MockitoExtension.class)

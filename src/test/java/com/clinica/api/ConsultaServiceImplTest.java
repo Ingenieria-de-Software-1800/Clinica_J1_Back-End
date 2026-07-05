@@ -25,30 +25,30 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.AtencionMedicaDTO;
-import com.clinica.api.DTO.HistorialConsultaDTO;
-import com.clinica.api.DTO.ImprimirRecetaDTO;
+import com.clinica.api.DTO.ModuloExpedientes.AtencionMedicaDTO;
+import com.clinica.api.DTO.ModuloExpedientes.HistorialConsultaDTO;
+import com.clinica.api.DTO.ModuloMedicos.ImprimirRecetaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
-import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.ConsultaModel;
-import com.clinica.api.Models.EmpleadoModel;
-import com.clinica.api.Models.EspecialidadModel;
-import com.clinica.api.Models.EstadoCitasModel; // NUEVO IMPORT
-import com.clinica.api.Models.EstudiantesModel;
-import com.clinica.api.Models.ExpedienteModel;
-import com.clinica.api.Models.MedicamentoModel;
-import com.clinica.api.Models.MedicamentoRecetaModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Models.PersonaModel;
-import com.clinica.api.Models.RecetaMedicaModel;
-import com.clinica.api.Models.UnidadModel;
-import com.clinica.api.Repository.CitaRepository;
-import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Repository.EstadoCitasRepository; // NUEVO IMPORT
-import com.clinica.api.Repository.ExpedienteRepository;
-import com.clinica.api.Repository.RecetaRepository;
-import com.clinica.api.Services.ConsultaServiceImpl;
-import com.clinica.api.Services.EstudianteInformacionService;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
+import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoRecetaModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
+import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
+import com.clinica.api.Models.ModuloUsuarios.UnidadModel;
+import com.clinica.api.Repository.ModuloCitas.CitaRepository;
+import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
+import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
+import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
+import com.clinica.api.Repository.ModuloMedicos.RecetaRepository;
+import com.clinica.api.Services.ModuloExpedientes.ConsultaServiceImpl;
+import com.clinica.api.Services.ModuloExpedientes.EstudianteInformacionService;
 
 @ExtendWith(MockitoExtension.class)
 class ConsultaServiceImplTest {

@@ -17,9 +17,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.Models.CentroModel;
-import com.clinica.api.Repository.CentroRepository;
-import com.clinica.api.Services.CentroServiceImpl;
+import com.clinica.api.Models.ModuloExpedientes.CentroModel;
+import com.clinica.api.Repository.ModuloExpedientes.CentroRepository;
+import com.clinica.api.Services.ModuloExpedientes.CentroServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class CentroServiceImplTest {

@@ -15,9 +15,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.Models.RolModel;
-import com.clinica.api.Repository.RolRepository;
-import com.clinica.api.Services.RolServiceImpl;
+import com.clinica.api.Models.ModuloUsuarios.RolModel;
+import com.clinica.api.Repository.ModuloLogin.RolRepository;
+import com.clinica.api.Services.ModuloUsuarios.RolServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class RolServiceImplTest {

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import com.clinica.api.DTO.HorarioBloqueDTO;
+import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
 import com.clinica.api.Utils.ValidadorHorarios;
 
 class ValidadorHorariosTest {

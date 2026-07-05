@@ -21,23 +21,23 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.MedicamentoDTO;
-import com.clinica.api.DTO.RecetaDTO;
-import com.clinica.api.DTO.RecetaResponseDTO;
+import com.clinica.api.DTO.ModuloMedicos.MedicamentoDTO;
+import com.clinica.api.DTO.ModuloMedicos.RecetaDTO;
+import com.clinica.api.DTO.ModuloMedicos.RecetaResponseDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
-import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.ConsultaModel;
-import com.clinica.api.Models.EstudiantesModel;
-import com.clinica.api.Models.MedicamentoModel;
-import com.clinica.api.Models.MedicamentoRecetaModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Models.RecetaMedicaModel;
-import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Repository.MedicamentoRecetaRepository;
-import com.clinica.api.Repository.MedicamentoRepository;
-import com.clinica.api.Repository.MedicoRepository;
-import com.clinica.api.Repository.RecetaRepository;
-import com.clinica.api.Services.RecetaServiceImpl;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoRecetaModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
+import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicamentoRecetaRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicamentoRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Repository.ModuloMedicos.RecetaRepository;
+import com.clinica.api.Services.ModuloMedicos.RecetaServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class RecetaServiceImplTest {
