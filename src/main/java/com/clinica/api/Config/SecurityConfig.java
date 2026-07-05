@@ -84,7 +84,7 @@ public class SecurityConfig {
         // ADVERTENCIA: Reemplaza la URL de Cloudflare por la que ellos estén usando.
         configuration.setAllowedOrigins(Arrays.asList(
             "https://clinica-j1-front-end.pages.dev", // La URL real de producción en Cloudflare
-            "https://backend-clinica.calmfield-682bb0dc.southcentralus.azurecontainerapps.io",
+            "https://frontend-clinica.calmfield-682bb0dc.southcentralus.azurecontainerapps.io",
             "http://localhost:4321",              
             "http://localhost:5173"                 
         ));
