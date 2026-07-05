@@ -19,21 +19,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.NotaPsicologicaDTO;
-import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.EmpleadoModel;
-import com.clinica.api.Models.EspecialidadModel;
-import com.clinica.api.Models.ExpedienteModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Models.NotaPsicologicaModel;
-import com.clinica.api.Models.UsuarioModel;
-import com.clinica.api.Repository.CitaRepository;
-import com.clinica.api.Repository.EmpleadoRepository;
-import com.clinica.api.Repository.ExpedienteRepository;
-import com.clinica.api.Repository.MedicoRepository;
-import com.clinica.api.Repository.NotaPsicologicaRepository;
-import com.clinica.api.Repository.UsuarioRepository;
-import com.clinica.api.Services.NotaPsicologicaServiceImpl;
+import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaDTO;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloMedicos.NotaPsicologicaModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
+import com.clinica.api.Repository.ModuloCitas.CitaRepository;
+import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
+import com.clinica.api.Repository.ModuloExpedientes.NotaPsicologicaRepository;
+import com.clinica.api.Repository.ModuloLogin.UsuarioRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Repository.ModuloUsuarios.EmpleadoRepository;
+import com.clinica.api.Services.ModuloMedicos.NotaPsicologicaServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class NotaPsicologicaServiceImplTest {
@@ -42,7 +42,6 @@ class NotaPsicologicaServiceImplTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private MedicoRepository medicoRepository;
     
-    // ✅ RESTAURADO: El servicio original aún lo necesita para consultarNotasSeguras
     @Mock private EmpleadoRepository empleadoRepository; 
     
     @Mock private CitaRepository citaRepository;

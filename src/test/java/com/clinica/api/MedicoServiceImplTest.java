@@ -23,18 +23,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.HorarioBloqueDTO;
-import com.clinica.api.DTO.MedicoAuthDTO;
-import com.clinica.api.DTO.ObtenerMedicoDTO;
-import com.clinica.api.Models.EmpleadoModel;
+import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
+import com.clinica.api.DTO.ModuloMedicos.MedicoAuthDTO;
+import com.clinica.api.DTO.ModuloMedicos.ObtenerMedicoDTO;
 import com.clinica.api.Models.Enums.TurnoEnum;
-import com.clinica.api.Models.EspecialidadModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Models.PersonaModel;
-import com.clinica.api.Repository.EspecialidadRepository;
-import com.clinica.api.Repository.MedicoRepository;
-import com.clinica.api.Services.HorarioMedicoService;
-import com.clinica.api.Services.MedicoServiceImpl;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
+import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Repository.ModuloUsuarios.EspecialidadRepository;
+import com.clinica.api.Services.ModuloMedicos.HorarioMedicoService;
+import com.clinica.api.Services.ModuloMedicos.MedicoServiceImpl;
 
 import jakarta.persistence.EntityNotFoundException;
 

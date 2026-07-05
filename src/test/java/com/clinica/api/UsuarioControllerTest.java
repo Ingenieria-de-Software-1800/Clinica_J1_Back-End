@@ -23,10 +23,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
-import com.clinica.api.Controller.UsuarioController;
-import com.clinica.api.DTO.RegistroCompletoDTO;
-import com.clinica.api.Models.UsuarioModel;
-import com.clinica.api.Services.UsuarioService;
+import com.clinica.api.Controller.ModuloUsuarios.UsuarioController;
+import com.clinica.api.DTO.ModuloUsuarios.RegistroCompletoDTO;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
+import com.clinica.api.Services.ModuloUsuarios.UsuarioService;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioControllerTest {

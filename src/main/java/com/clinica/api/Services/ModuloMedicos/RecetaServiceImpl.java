@@ -1,0 +1,128 @@
+package com.clinica.api.Services.ModuloMedicos;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.clinica.api.DTO.ModuloMedicos.MedicamentoDTO;
+import com.clinica.api.DTO.ModuloMedicos.RecetaDTO;
+import com.clinica.api.DTO.ModuloMedicos.RecetaResponseDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
+import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoModel;
+import com.clinica.api.Models.ModuloMedicos.MedicamentoRecetaModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
+import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicamentoRecetaRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicamentoRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Repository.ModuloMedicos.RecetaRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class RecetaServiceImpl implements RecetaService {
+
+    private final ConsultaRepository consultaRepository;
+    private final MedicoRepository medicoRepository;
+    private final RecetaRepository recetaRepository;
+    private final MedicamentoRecetaRepository medicamentoRecetaRepository;
+    private final MedicamentoRepository medicamentoRepository;
+
+    @Override
+    @Transactional
+    public RecetaResponseDTO crearReceta(UUID idConsulta, RecetaDTO dto, String correoMedico) {
+
+        ConsultaModel consulta = obtenerConsulta(idConsulta);
+        MedicoModel medico = obtenerMedico(correoMedico);
+        EstudiantesModel estudiante = obtenerEstudianteDeLaConsulta(consulta);
+
+        List<MedicamentoDTO> detalleMedicamentos = dto.getMedicamentos();
+        if (detalleMedicamentos == null || detalleMedicamentos.isEmpty()) {
+            throw new IllegalArgumentException("La receta debe contener al menos un medicamento");
+        }
+
+        RecetaMedicaModel receta = new RecetaMedicaModel();
+        receta.setMedico(medico);
+        receta.setEstudiante(estudiante);
+        receta.setConsulta(consulta);
+        receta.setFechaEmision(LocalDate.now());
+        receta = recetaRepository.save(receta);
+
+        List<RecetaResponseDTO.MedicamentoRecetaDTO> medicamentosReceta = new ArrayList<>();
+        for (MedicamentoDTO medicamentoDTO : detalleMedicamentos) {
+            medicamentosReceta.add(registrarDetalle(receta, medicamentoDTO));
+        }
+
+        return construirRespuesta(receta, medicamentosReceta);
+    }
+
+    private ConsultaModel obtenerConsulta(UUID idConsulta) {
+        return consultaRepository.findById(idConsulta)
+                .orElseThrow(() -> new ResourceNotFoundException("Consulta no encontrada"));
+    }
+
+    private MedicoModel obtenerMedico(String correoMedico) {
+        return medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(correoMedico)
+                .orElseThrow(() -> new ResourceNotFoundException("Médico no encontrado"));
+    }
+
+    private EstudiantesModel obtenerEstudianteDeLaConsulta(ConsultaModel consulta) {
+        // BUG ORIGINAL: "consulta.get.Cita()! =null" no es Java válido
+        // (falta el nombre del getter y sobra el espacio en "!="). El
+        // proyecto ni siquiera compilaba por esta línea.
+        if (consulta.getCita() == null) {
+            throw new IllegalArgumentException("Estudiante no encontrado para la consulta");
+        }
+        EstudiantesModel estudiante = consulta.getCita().getEstudiante();
+        if (estudiante == null) {
+            throw new IllegalArgumentException("Estudiante no encontrado para la consulta");
+        }
+        return estudiante;
+    }
+
+    /**
+     * Crea el fármaco "libre" que dicta el médico y su vínculo (con dosis y
+     * cantidad) a la receta. HU-16: el médico NO provee idUnidad ni
+     * fechaVencimiento -eso es responsabilidad de farmacia al despachar el
+     * lote físico-, así que esos campos quedan en null aquí.
+     */
+    private RecetaResponseDTO.MedicamentoRecetaDTO registrarDetalle(RecetaMedicaModel receta, MedicamentoDTO medicamentoDTO) {
+        MedicamentoModel medicamento = new MedicamentoModel();
+        medicamento.setNombre(medicamentoDTO.getNombre());
+        medicamento.setUnidad(null);
+        medicamento.setFechaVencimiento(null);
+        medicamento = medicamentoRepository.save(medicamento);
+
+        MedicamentoRecetaModel medicamentoReceta = new MedicamentoRecetaModel();
+        medicamentoReceta.setReceta(receta);
+        medicamentoReceta.setMedicamento(medicamento);
+        medicamentoReceta.setCantidad(medicamentoDTO.getCantidad());
+        medicamentoReceta.setDosis(medicamentoDTO.getDosis());
+        medicamentoRecetaRepository.save(medicamentoReceta);
+
+        return new RecetaResponseDTO.MedicamentoRecetaDTO(
+                medicamento.getIdMedicamento(),
+                medicamento.getNombre(),
+                medicamentoDTO.getDosis(),
+                medicamentoDTO.getCantidad());
+    }
+
+    private RecetaResponseDTO construirRespuesta(RecetaMedicaModel receta, List<RecetaResponseDTO.MedicamentoRecetaDTO> medicamentosReceta) {
+        return new RecetaResponseDTO(
+                receta.getIdReceta(),
+                receta.getConsulta().getIdConsultas(),
+                receta.getMedico().getIdmedico(),
+                receta.getEstudiante().getIdestudiante(),
+                receta.getFechaEmision(),
+                medicamentosReceta);
+    }
+
+}

@@ -24,17 +24,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.DTO.CitaDTO;
-import com.clinica.api.Models.CitaModel;
-import com.clinica.api.Models.EstadoCitasModel;
-import com.clinica.api.Models.EstudiantesModel;
-import com.clinica.api.Models.MedicoModel;
-import com.clinica.api.Repository.CitaRepository;
-import com.clinica.api.Repository.EstadoCitasRepository;
-import com.clinica.api.Repository.EstudianteRepository;
-import com.clinica.api.Repository.ExpedienteRepository;
-import com.clinica.api.Repository.MedicoRepository;
-import com.clinica.api.Services.CitaServiceImpl;
+import com.clinica.api.DTO.ModuloCitas.CitaDTO;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Repository.ModuloCitas.CitaRepository;
+import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
+import com.clinica.api.Repository.ModuloExpedientes.EstudianteRepository;
+import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
+import com.clinica.api.Services.ModuloCitas.CitaServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class CitaServiceImplTest {
@@ -152,7 +152,7 @@ class CitaServiceImplTest {
         UUID idMedico = UUID.randomUUID();
         LocalDate hoy = LocalDate.now();
 
-        com.clinica.api.Models.PersonaModel persona = new com.clinica.api.Models.PersonaModel();
+        com.clinica.api.Models.ModuloUsuarios.PersonaModel persona = new com.clinica.api.Models.ModuloUsuarios.PersonaModel();
         persona.setPrimerNombre("Carlos");
         persona.setPrimerApellido("Martinez");
 
@@ -175,7 +175,7 @@ class CitaServiceImplTest {
             .thenReturn(java.util.List.of(citaMock));
 
         // Act
-        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
+        java.util.List<com.clinica.api.DTO.ModuloMedicos.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
 
         // Assert
         assertFalse(resultado.isEmpty());
@@ -198,7 +198,7 @@ class CitaServiceImplTest {
             .thenReturn(java.util.Collections.emptyList());
 
         // Act
-        java.util.List<com.clinica.api.DTO.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
+        java.util.List<com.clinica.api.DTO.ModuloMedicos.AgendaDiariaDTO> resultado = citaService.obtenerAgendaDiaria(idMedico, hoy);
 
         // Assert
         assertTrue(resultado.isEmpty(), "La agenda debe estar vacía para este día");
@@ -231,7 +231,7 @@ class CitaServiceImplTest {
     void cancelarCita_DatosValidos_CambiaEstadoYRegistraMotivo() {
         // Arrange
         UUID idCita = UUID.randomUUID();
-        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO dto = new com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO();
         dto.setMotivo("El estudiante tiene un cruce de examen a esa hora.");
 
         EstadoCitasModel estadoActual = new EstadoCitasModel();
@@ -262,7 +262,7 @@ class CitaServiceImplTest {
     void cancelarCita_CitaYaCancelada_LanzaIllegalStateException() {
         // Arrange
         UUID idCita = UUID.randomUUID();
-        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO dto = new com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO();
         dto.setMotivo("Re-cancelación");
 
         EstadoCitasModel estadoCancelado = new EstadoCitasModel();
@@ -288,7 +288,7 @@ class CitaServiceImplTest {
     void cancelarCita_CitaNoExiste_LanzaIllegalArgumentException() {
         // Arrange
         UUID idCita = UUID.randomUUID();
-        com.clinica.api.DTO.CancelarCitaDTO dto = new com.clinica.api.DTO.CancelarCitaDTO();
+        com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO dto = new com.clinica.api.DTO.ModuloCitas.CancelarCitaDTO();
         dto.setMotivo("Cita fantasma");
 
         when(citaRepository.findById(idCita)).thenReturn(Optional.empty());
@@ -313,10 +313,10 @@ class CitaServiceImplTest {
         UUID idEstudiante = UUID.randomUUID();
         
         // Simulamos el estudiante y el expediente
-        com.clinica.api.Models.EstudiantesModel estudianteMock = new com.clinica.api.Models.EstudiantesModel();
+        com.clinica.api.Models.ModuloExpedientes.EstudiantesModel estudianteMock = new com.clinica.api.Models.ModuloExpedientes.EstudiantesModel();
         estudianteMock.setIdestudiante(idEstudiante);
         
-        com.clinica.api.Models.ExpedienteModel expedienteMock = new com.clinica.api.Models.ExpedienteModel();
+        com.clinica.api.Models.ModuloExpedientes.ExpedienteModel expedienteMock = new com.clinica.api.Models.ModuloExpedientes.ExpedienteModel();
         expedienteMock.setIdexpediente(idExpediente);
         expedienteMock.setEstudiante(estudianteMock);
 

@@ -13,8 +13,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.clinica.api.Config.JwtUtil;
-import com.clinica.api.Models.RolModel;
-import com.clinica.api.Models.UsuarioModel;
+import com.clinica.api.Models.ModuloUsuarios.RolModel;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
 
 class JwtUtilTest {
 

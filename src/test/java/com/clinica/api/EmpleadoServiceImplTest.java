@@ -13,10 +13,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.Models.EmpleadoModel;
-import com.clinica.api.Models.PersonaModel;
-import com.clinica.api.Repository.EmpleadoRepository;
-import com.clinica.api.Services.EmpleadoServiceImpl;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
+import com.clinica.api.Repository.ModuloUsuarios.EmpleadoRepository;
+import com.clinica.api.Services.ModuloUsuarios.EmpleadoServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class EmpleadoServiceImplTest {

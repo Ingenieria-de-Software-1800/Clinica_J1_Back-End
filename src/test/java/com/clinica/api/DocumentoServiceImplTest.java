@@ -3,10 +3,17 @@ package com.clinica.api;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.clinica.api.DTO.ConstanciaIncapacidadDTO;
-import com.clinica.api.Models.*;
-import com.clinica.api.Repository.ConsultaRepository;
-import com.clinica.api.Services.DocumentoServiceImpl;
+import com.clinica.api.DTO.ModuloExpedientes.ConstanciaIncapacidadDTO;
+import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
+import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
+import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
+import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
+import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
+import com.clinica.api.Services.ModuloExpedientes.DocumentoServiceImpl;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

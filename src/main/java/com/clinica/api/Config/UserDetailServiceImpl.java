@@ -11,8 +11,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.clinica.api.Models.UsuarioModel;
-import com.clinica.api.Repository.UsuarioRepository;
+import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
+import com.clinica.api.Repository.ModuloLogin.UsuarioRepository;
 
 import lombok.RequiredArgsConstructor;
 

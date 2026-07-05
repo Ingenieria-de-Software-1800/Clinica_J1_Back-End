@@ -1,0 +1,12 @@
+package com.clinica.api.Services.ModuloMedicos;
+
+
+import java.util.UUID;
+
+import com.clinica.api.DTO.ModuloMedicos.RecetaDTO;
+import com.clinica.api.DTO.ModuloMedicos.RecetaResponseDTO;
+
+public interface RecetaService {
+    RecetaResponseDTO crearReceta(UUID idConsulta, RecetaDTO dto,String correoMedico);
+
+}

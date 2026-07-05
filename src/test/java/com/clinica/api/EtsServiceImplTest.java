@@ -17,9 +17,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.clinica.api.Models.EtsModel;
-import com.clinica.api.Repository.EtsRepository;
-import com.clinica.api.Services.EtsServiceImpl;
+import com.clinica.api.Models.ModuloExpedientes.EtsModel;
+import com.clinica.api.Repository.ModuloExpedientes.EtsRepository;
+import com.clinica.api.Services.ModuloExpedientes.EtsServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 class EtsServiceImplTest {
