@@ -1,7 +1,5 @@
 package com.clinica.api.Services.ModuloMedicos;
 
-import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -11,8 +9,10 @@ import org.springframework.stereotype.Service;
 import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
 import com.clinica.api.DTO.ModuloMedicos.MedicoAuthDTO;
 import com.clinica.api.DTO.ModuloMedicos.ObtenerMedicoDTO;
+import com.clinica.api.Mappers.ModuloMedicos.TurnoHorarioMapper;
 import com.clinica.api.Models.Enums.TurnoEnum;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
 import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
 import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
 import com.clinica.api.Repository.ModuloUsuarios.EspecialidadRepository;
@@ -20,30 +20,42 @@ import com.clinica.api.Repository.ModuloUsuarios.EspecialidadRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Responsabilidad: orquestar los casos de uso del módulo de médicos.
+ * Este servicio NO contiene lógica de mapping ni de conversión de datos;
+ * delega esas responsabilidades a componentes especializados.
+ *
+ * BONUS (mejora futura): la construcción de 'nombreCompleto' está duplicada
+ * en dos métodos. Cuando crezcas el módulo, extrae esa lógica a un
+ * MedicoMapper (@Component) para eliminar la duplicación DRY y aislar
+ * completamente el mapping en su propia clase.
+ */
 @Service
 @RequiredArgsConstructor
 public class MedicoServiceImpl implements MedicoService {
-    
+
     private final MedicoRepository medicoRepository;
     private final EspecialidadRepository especialidadRepository;
-    private final HorarioMedicoService horarioMedicoService; // 
+    private final HorarioMedicoService horarioMedicoService;
+    private final TurnoHorarioMapper turnoHorarioMapper; // ← NUEVA DEPENDENCIA inyectada por Lombok
 
     @Override
     @Transactional
     public List<ObtenerMedicoDTO> obtenerTodosLosMedicos() {
-    //Se ejecuta 1 sola consulta súper rápida en Postgres
         List<MedicoModel> medicos = medicoRepository.findAllWithDetails();
 
         return medicos.stream().map(medico -> {
+            // BONUS: esta construcción también existe en obtenerPerfilMedicoAutenticado.
+            // Candidato a extraerse en un MedicoMapper.
             String nombreCompleto = medico.getEmpleado().getPersona().getPrimerNombre() + " " +
                                     medico.getEmpleado().getPersona().getPrimerApellido();
-            
-            String resumenHorario = "Configurable en gestión de horarios"; 
-            
+
+            String resumenHorario = "Configurable en gestión de horarios";
+
             return new ObtenerMedicoDTO(
                 medico.getIdmedico(),
                 nombreCompleto,
-                medico.getEspecialidad().getNombreespecialidad(), 
+                medico.getEspecialidad().getNombreespecialidad(),
                 resumenHorario
             );
         }).collect(Collectors.toList());
@@ -54,9 +66,9 @@ public class MedicoServiceImpl implements MedicoService {
     public MedicoAuthDTO obtenerPerfilMedicoAutenticado(String correo) {
         MedicoModel medico = medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(correo)
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
-                        "No se encontró un perfil de médico asociado."
-                ));
+                        "No se encontró un perfil de médico asociado."));
 
+        // BONUS: duplicación de nombreCompleto — ver comentario en obtenerTodosLosMedicos.
         String nombreCompleto = medico.getEmpleado().getPersona().getPrimerNombre() + " " +
                                 medico.getEmpleado().getPersona().getPrimerApellido();
 
@@ -65,54 +77,22 @@ public class MedicoServiceImpl implements MedicoService {
 
     @Override
     @Transactional
-    public void registrarMedicoAsociado(com.clinica.api.Models.ModuloUsuarios.EmpleadoModel empleado, UUID idEspecialidad, TurnoEnum turno) {
-        
+    public void registrarMedicoAsociado(EmpleadoModel empleado, UUID idEspecialidad, TurnoEnum turno) {
         EspecialidadModel especialidad = especialidadRepository.findById(idEspecialidad)
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("La especialidad no existe."));
 
-        // 1. Crear y guardar el médico (sin los campos estáticos)
         MedicoModel nuevoMedico = new MedicoModel();
         nuevoMedico.setEmpleado(empleado);
         nuevoMedico.setEspecialidad(especialidad);
-        
+
         MedicoModel medicoGuardado = medicoRepository.save(nuevoMedico);
 
-        // 2.TRADUCCIÓN: Convertimos el TurnoEnum en bloques y delegamos al servicio experto
-        List<HorarioBloqueDTO> bloques = generarPlantillaHorario(turno);
+        // ← CAMBIO CLAVE: el servicio ya no sabe "cómo se construye un bloque".
+        // Delega la conversión al componente experto y recibe el resultado listo.
+        List<HorarioBloqueDTO> bloques = turnoHorarioMapper.convertirTurnoABloques(turno);
         horarioMedicoService.configurarCuadricula(medicoGuardado.getIdmedico(), bloques);
     }
 
-    /**
-     * Adaptador interno: Traduce un TurnoEnum a una configuración semanal.
-     */
-    private List<HorarioBloqueDTO> generarPlantillaHorario(TurnoEnum turno) {
-        List<HorarioBloqueDTO> bloques = new ArrayList<>();
-        LocalTime inicio, fin;
-
-        switch (turno) {
-            case MATUTINO -> { 
-                inicio = LocalTime.of(7, 0); 
-                fin = LocalTime.of(13, 0); 
-            }
-            case VESPERTINO -> { 
-                inicio = LocalTime.of(13, 0); 
-                fin = LocalTime.of(19, 0); 
-            }
-            case NOCTURNO -> { 
-                inicio = LocalTime.of(19, 0); 
-                fin = LocalTime.of(7, 0); // Cruce de media noche
-            }
-            default -> throw new IllegalArgumentException("Turno no reconocido: " + turno);
-        }
-
-        // Creamos bloques de Lunes a Viernes
-        for (int i = 1; i <= 5; i++) {
-            HorarioBloqueDTO dto = new HorarioBloqueDTO();
-            dto.setDiaSemana(i);
-            dto.setHoraInicio(inicio);
-            dto.setHoraFin(fin);
-            bloques.add(dto);
-        }
-        return bloques;
-    }
+    // ← ELIMINADO: private List<HorarioBloqueDTO> generarPlantillaHorario(TurnoEnum turno)
+    // Esa lógica ahora vive en TurnoHorarioMapper donde le corresponde.
 }
