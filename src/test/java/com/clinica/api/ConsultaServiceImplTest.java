@@ -101,7 +101,7 @@ class ConsultaServiceImplTest {
         // STUB DE LA NUEVA REGLA DE NEGOCIO (Estado Atendida)
         EstadoCitasModel estadoAtendidaMock = new EstadoCitasModel();
         estadoAtendidaMock.setEstado("Atendida");
-        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Atendida"))
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Agendado"))
                  .thenReturn(Optional.of(estadoAtendidaMock));
 
         when(consultaRepository.save(any(ConsultaModel.class)))

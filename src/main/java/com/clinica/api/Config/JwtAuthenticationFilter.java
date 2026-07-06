@@ -47,7 +47,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             
             UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-            if (jwtUtil.isTokenValid(jwt, userDetails)) { 
+            // VALIDACIÓN CLAVE HU-36: Se verifica el token válido Y que la cuenta esté habilitada
+            if (jwtUtil.isTokenValid(jwt, userDetails) && userDetails.isEnabled()) { 
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities()
                 );

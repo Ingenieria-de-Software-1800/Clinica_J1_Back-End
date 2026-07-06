@@ -21,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 public class UserDetailServiceImpl implements UserDetailsService {
 
     private final UsuarioRepository usuarioRepository;
-    
-
 
     @Override
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
@@ -33,18 +31,17 @@ public class UserDetailServiceImpl implements UserDetailsService {
         List<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority(usuario.getRol().getNombrerol()));
 
-
+        // Control seguro de nulos para el estado activo
         boolean isActive = usuario.getActivo() != null ? usuario.getActivo() : false;
 
         return new User(
             usuario.getCorreoInstitucional(),
             usuario.getUsuariopassword(),
-            isActive, 
-            true,     // 2. accountNonExpired: (La cuenta no ha caducado)
-            true,     // 3. credentialsNonExpired: (La contraseña no ha caducado)
-            true,     // 4. accountNonLocked: (La cuenta no está bloqueada por intentos fallidos)
+            isActive, // 1. enabled: Spring Security usará este valor para bloquear logins directos
+            true,     // 2. accountNonExpired
+            true,     // 3. credentialsNonExpired
+            true,     // 4. accountNonLocked
             authorities
         );
     }
-
 }

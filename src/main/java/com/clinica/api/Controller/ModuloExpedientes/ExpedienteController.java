@@ -27,6 +27,7 @@ public class ExpedienteController {
     // Dependencia acoplada a la abstracción (Interfaz), no a la implementación
     private final ExpedienteService expedienteService;
 
+
     @PostMapping
     public ResponseEntity<ExpedienteModel> crearExpediente(@Valid @RequestBody ExpedienteDTO dto) {
         ExpedienteModel nuevoExpediente = expedienteService.registrarExpediente(dto);
@@ -52,14 +53,22 @@ public class ExpedienteController {
     public ResponseEntity<?> actualizarTipoSangre(
             @PathVariable java.util.UUID idExpediente,
             @Valid @RequestBody com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO dto) {
+        
         try {
-            ExpedienteModel expedienteActualizado = expedienteService.actualizarTipoSangre(idExpediente, dto);
-            return ResponseEntity.ok(expedienteActualizado);
+            expedienteService.actualizarTipoSangre(idExpediente, dto);
+            
+            return ResponseEntity.ok(
+                java.util.Map.of(
+                    "mensaje", "Tipo de sangre actualizado correctamente",
+                    "idTipoSangre", dto.getIdTipoSangre()
+                )
+            );
             
         } catch (jakarta.persistence.EntityNotFoundException e) {
-            // Retorna 404 Not Found si el expediente o la sangre no existen
-            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(
+                java.util.Map.of("error", e.getMessage()), 
+                org.springframework.http.HttpStatus.NOT_FOUND
+            );
         }
     }
-
 }
