@@ -31,7 +31,7 @@ public class EstudianteInformacionServiceImpl implements EstudianteInformacionSe
         infoPaciente.setPeso(dto.getPeso());
         infoPaciente.setDiabetes(dto.getDiabetes());
         
-        // ✅ AHORA SÍ: Asignamos el objeto ETS real
+        //Asignamos el objeto ETS real
         if (dto.getIdets() != null) {
             EtsModel ets = etsRepository.findById(dto.getIdets())
                 .orElseThrow(() -> new IllegalArgumentException("La ETS seleccionada no existe."));

@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.clinica.api.Models.ModuloExpedientes.TiposDeSangreModel;
-import com.clinica.api.Repository.ModuloExpedientes.TiposDeSangreRepository;
+import com.clinica.api.DTO.ModuloExpedientes.TipoSangreDTO;
+import com.clinica.api.Services.ModuloExpedientes.TipoDeSangreService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,10 +16,11 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/tiposdesangre")
 @RequiredArgsConstructor
 public class TiposDeSangreController {
-    private final TiposDeSangreRepository tiposDeSangreRepository;
+    private final TipoDeSangreService tiposDeSangreService;
 
-    @GetMapping
-    public ResponseEntity<List<TiposDeSangreModel>> listarTiposDeSangre() {
-        return ResponseEntity.ok(tiposDeSangreRepository.findAll());
+@GetMapping
+    public ResponseEntity<List<TipoSangreDTO>> listarTiposDeSangre() {
+        List<TipoSangreDTO> listaSegura = tiposDeSangreService.obtenerTodosLosTipos();
+        return ResponseEntity.ok(listaSegura);
     }
 }
