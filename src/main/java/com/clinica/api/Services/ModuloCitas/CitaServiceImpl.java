@@ -1,6 +1,7 @@
 package com.clinica.api.Services.ModuloCitas;
 
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -8,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.ModuloCitas.CitaDTO;
+import com.clinica.api.DTO.ModuloCitas.CitaResponseDTO;
 import com.clinica.api.DTO.ModuloMedicos.AgendaDiariaDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
@@ -20,7 +23,6 @@ import com.clinica.api.Repository.ModuloExpedientes.EstudianteRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
 import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -124,20 +126,35 @@ public class CitaServiceImpl implements CitaService {
         return citaRepository.save(cita);
     }
 
+    //HU 37
 
     @Override
     @Transactional(readOnly = true)
-    public List<CitaModel> obtenerCitasPorExpediente(UUID idExpediente) {
+    public List<CitaResponseDTO> obtenerCitasPorExpediente(UUID idExpediente) {
         
         // 1. Buscamos el expediente en la base de datos
+        //    (ResourceNotFoundException sí la resuelve GlobalExceptionHandler con 404;
+        //    EntityNotFoundException de jakarta.persistence no tiene handler y daría 500 crudo)
         ExpedienteModel expediente = expedienteRepository.findById(idExpediente)
-                .orElseThrow(() -> new EntityNotFoundException("El expediente no existe"));
+                .orElseThrow(() -> new ResourceNotFoundException("El expediente indicado no existe en el sistema."));
 
         // 2. Extraemos el ID del estudiante dueño de ese expediente
         UUID idEstudiante = expediente.getEstudiante().getIdestudiante();
 
-        // 3. Buscamos las citas usando el ID del estudiante (con el nuevo método)
-        return citaRepository.findByEstudiante_IdestudianteOrderByFechaDescHorainicioDesc(idEstudiante);
+        // 3. Solo citas desde hoy en adelante, de la más próxima a la más lejana (Criterio de Aceptación)
+        List<CitaModel> citas = citaRepository
+                .findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
+                        idEstudiante, LocalDate.now());
+
+        // 4. Transformamos a DTO (solo los 4 campos que pide el criterio de aceptación:
+        //    id, fecha, hora de inicio y estado), controlando estrictamente valores nulos.
+        return citas.stream()
+                .map(cita -> new CitaResponseDTO(
+                        cita.getIdcita(),
+                        cita.getFecha(),
+                        cita.getHorainicio(),
+                        cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Sin estado"))
+                .toList();
     }
 
 }
