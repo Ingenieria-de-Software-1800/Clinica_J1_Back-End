@@ -95,9 +95,9 @@ public class ConsultaServiceImpl implements ConsultaService {
         // ==========================================================
         // 5. Marcar la Cita como Atendida
         // ==========================================================
-        com.clinica.api.Models.ModuloCitas.EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Atendida")
+        com.clinica.api.Models.ModuloCitas.EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
             .orElseGet(() -> estadoCitasRepository.findByEstadoIgnoreCase("Finalizada")
-            .orElseThrow(() -> new IllegalStateException("Estado 'Atendida' o 'Finalizada' no existe en la base de datos.")));
+            .orElseThrow(() -> new IllegalStateException("Estado 'Agendado' o 'Finalizada' no existe en la base de datos.")));
         
         cita.setEstadoCita(estadoAtendida);
         citaRepository.save(cita); // Actualizamos el estado en la base de datos
