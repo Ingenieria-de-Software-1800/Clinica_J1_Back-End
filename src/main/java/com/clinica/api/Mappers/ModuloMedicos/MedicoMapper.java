@@ -10,8 +10,7 @@ public class MedicoMapper {
     /**
      * Centraliza la lógica de cómo se construye el nombre completo de un médico.
      * Si en el futuro piden agregar "Dr. " o el segundo apellido, 
-     * SE CAMBIA ÚNICAMENTE AQUÍ.
-     */
+     * Cambiamos la logica desde aca   */
     public String obtenerNombreCompleto(MedicoModel medico) {
         if (medico.getEmpleado() != null && medico.getEmpleado().getPersona() != null) {
             String primerNombre = medico.getEmpleado().getPersona().getPrimerNombre();
