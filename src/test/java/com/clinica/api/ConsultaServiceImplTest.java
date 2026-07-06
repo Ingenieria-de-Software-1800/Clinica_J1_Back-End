@@ -58,8 +58,6 @@ class ConsultaServiceImplTest {
     @Mock private CitaRepository citaRepository;
     @Mock private EstudianteInformacionService informacionService;
     @Mock private RecetaRepository recetaRepository;
-    
-    // NUEVA DEPENDENCIA MOCKEADA
     @Mock private EstadoCitasRepository estadoCitasRepository; 
 
     @InjectMocks
@@ -90,7 +88,6 @@ class ConsultaServiceImplTest {
         ExpedienteModel expedienteMock = new ExpedienteModel();
         expedienteMock.setEstudiante(estudianteMock);
 
-        // Stubs con el tipo correcto
         lenient().when(expedienteRepository.findById(dto.getIdExpediente()))
                  .thenReturn(Optional.of(expedienteMock));
         lenient().when(citaRepository.findById(dto.getIdCita()))
@@ -98,7 +95,6 @@ class ConsultaServiceImplTest {
         lenient().when(consultaRepository.existsByCita_Idcita(dto.getIdCita()))
                  .thenReturn(false);
 
-        // STUB DE LA NUEVA REGLA DE NEGOCIO (Estado Atendida)
         EstadoCitasModel estadoAtendidaMock = new EstadoCitasModel();
         estadoAtendidaMock.setEstado("Atendida");
         lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Agendado"))
@@ -117,8 +113,6 @@ class ConsultaServiceImplTest {
 
         verify(informacionService, times(1)).actualizarMetricas(estudianteMock, dto);
         verify(consultaRepository, times(1)).save(any(ConsultaModel.class));
-        
-        // Verificamos que la cita se haya actualizado en la base de datos
         verify(citaRepository, times(1)).save(any(CitaModel.class)); 
     }
 
@@ -215,6 +209,7 @@ class ConsultaServiceImplTest {
         verify(recetaRepository, times(1)).findByConsulta_IdConsultas(consulta.getIdConsultas());
     }
 
+    // 🔴 ÚNICO MÉTODO CORREGIDO 🔴
     @Test
     void obtenerHistorialClinico_ExpedienteNoExiste_LanzaException() {
         // Arrange
@@ -222,12 +217,12 @@ class ConsultaServiceImplTest {
         when(expedienteRepository.existsById(idExpediente)).thenReturn(false);
 
         // Act & Assert
-        IllegalArgumentException excepcion = assertThrows(
-            IllegalArgumentException.class, 
+        ResourceNotFoundException excepcion = assertThrows(
+            ResourceNotFoundException.class, 
             () -> consultaService.obtenerHistorialClinico(idExpediente)
         );
 
-        assertEquals("El expediente indicado no existe en el sistema.", excepcion.getMessage());
+        assertEquals("El expediente clínico indicado no existe en el sistema.", excepcion.getMessage());
         verify(consultaRepository, never()).findByExpediente_IdexpedienteOrderByFechaDesc(any());
     }
 
@@ -288,7 +283,6 @@ class ConsultaServiceImplTest {
         UUID idConsulta = UUID.randomUUID();
         ConsultaModel consulta = consultaCompleta(idConsulta, 3);
 
-        // Medicamento CON unidad ya asignada por farmacia
         UnidadModel unidadMg = new UnidadModel();
         unidadMg.setUnidad("Miligramos (mg)");
         MedicamentoModel amoxicilina = new MedicamentoModel();
@@ -300,7 +294,6 @@ class ConsultaServiceImplTest {
         detalle1.setCantidad(new BigDecimal("10.00"));
         detalle1.setDosis("1 cada 8 horas");
 
-        // Medicamento SIN unidad todavia (farmacia aun no lo despacha)
         MedicamentoModel ibuprofeno = new MedicamentoModel();
         ibuprofeno.setNombre("Ibuprofeno 400mg");
         ibuprofeno.setUnidad(null);

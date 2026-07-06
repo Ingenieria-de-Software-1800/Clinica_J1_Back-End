@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException; // <-- NUEVO IMPORT
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.clinica.api.Config.JwtUtil;
@@ -43,9 +44,12 @@ class AuthServiceImplTest {
     @InjectMocks
     private AuthServiceImpl authService;
 
+    // ==========================================
+    // TEST 1: Happy Path
+    // ==========================================
     @Test
     void autenticar_CredencialesValidas_RetornaTokenExitosamente() {
-        // 1. Arrange (Preparar datos)
+        // Arrange
         LoginDTO loginDTO = new LoginDTO();
         loginDTO.setCorreoInstitucional("admin@unah.hn");
         loginDTO.setUsuarioPassword("1234");
@@ -58,18 +62,18 @@ class AuthServiceImplTest {
         usuarioMock.setCorreoInstitucional("admin@unah.hn");
         usuarioMock.setUsuariopassword("hashedPassword");
         usuarioMock.setRol(rol);
+        usuarioMock.setActivo(true); // <-- CORRECCIÓN: Indispensable para que pase el filtro HU-36
 
-        // Entrenar los Mocks
         when(usuarioRepository.findByCorreoInstitucional("admin@unah.hn")).thenReturn(Optional.of(usuarioMock));
         when(passwordEncoder.matches("1234", "hashedPassword")).thenReturn(true);
         when(jwtUtil.generarToken(usuarioMock)).thenReturn("mocked.jwt.token.123");
 
-        // 2. Act (Ejecutar)
+        // Act
         AuthResponseDTO resultado = authService.autenticar(loginDTO);
 
-        // 3. Assert (Verificar)
+        // Assert
         assertNotNull(resultado);
-        assertEquals("mocked.jwt.token.123", resultado.getToken()); // O resultado.token() si es un Record
+        assertEquals("mocked.jwt.token.123", resultado.getToken()); 
         assertEquals("Bearer", resultado.getTipo());
         assertEquals("admin@unah.hn", resultado.getCorreoInstitucional());
         assertEquals("ADMINISTRADOR", resultado.getRol());
@@ -77,6 +81,9 @@ class AuthServiceImplTest {
         verify(jwtUtil, times(1)).generarToken(usuarioMock);
     }
 
+    // ==========================================
+    // TEST 2: Correo Inexistente
+    // ==========================================
     @Test
     void autenticar_CorreoNoExiste_LanzaBadCredentialsException() {
         // Arrange
@@ -94,11 +101,13 @@ class AuthServiceImplTest {
 
         assertEquals("Credenciales inválidas: El correo o la contraseña no coinciden.", excepcion.getMessage());
         
-        // Verificamos que al fallar el correo, jamás se intente validar password ni crear token
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(jwtUtil, never()).generarToken(any());
     }
 
+    // ==========================================
+    // TEST 3: Password Equivocado
+    // ==========================================
     @Test
     void autenticar_PasswordIncorrecto_LanzaBadCredentialsException() {
         // Arrange
@@ -109,6 +118,7 @@ class AuthServiceImplTest {
         UsuarioModel usuarioMock = new UsuarioModel();
         usuarioMock.setCorreoInstitucional("admin@unah.hn");
         usuarioMock.setUsuariopassword("hashedPassword");
+        usuarioMock.setActivo(true); // <-- CORRECCIÓN: Para que llegue hasta la comprobación de password
 
         when(usuarioRepository.findByCorreoInstitucional("admin@unah.hn")).thenReturn(Optional.of(usuarioMock));
         when(passwordEncoder.matches("passwordEquivocado", "hashedPassword")).thenReturn(false);
@@ -121,7 +131,35 @@ class AuthServiceImplTest {
 
         assertEquals("Credenciales inválidas: El correo o la contraseña no coinciden.", excepcion.getMessage());
         
-        // Verificamos que jamás se intente crear un token si la password falló
+        verify(jwtUtil, never()).generarToken(any());
+    }
+
+    // ==========================================
+    // TEST 4: Cuenta Desactivada (HU-36)
+    // ==========================================
+    @Test
+    void autenticar_UsuarioDesactivado_LanzaDisabledException() {
+        // Arrange
+        LoginDTO loginDTO = new LoginDTO();
+        loginDTO.setCorreoInstitucional("inactivo@unah.hn");
+        loginDTO.setUsuarioPassword("1234");
+
+        UsuarioModel usuarioMock = new UsuarioModel();
+        usuarioMock.setCorreoInstitucional("inactivo@unah.hn");
+        usuarioMock.setActivo(false); // <-- LA PRUEBA CLAVE: Simulamos una cuenta dada de baja
+
+        when(usuarioRepository.findByCorreoInstitucional("inactivo@unah.hn")).thenReturn(Optional.of(usuarioMock));
+
+        // Act & Assert
+        DisabledException excepcion = assertThrows(
+            DisabledException.class, 
+            () -> authService.autenticar(loginDTO)
+        );
+
+        assertEquals("Tu cuenta ha sido desactivada. Contacta a un administrador.", excepcion.getMessage());
+        
+        // Verificamos que se ahorren recursos: jamás intenta comparar la contraseña ni generar tokens
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(jwtUtil, never()).generarToken(any());
     }
 }

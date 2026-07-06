@@ -13,6 +13,7 @@ import com.clinica.api.DTO.ModuloExpedientes.HistorialConsultaDTO;
 import com.clinica.api.DTO.ModuloMedicos.ImprimirRecetaDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
+import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
@@ -33,8 +34,8 @@ import lombok.RequiredArgsConstructor;
 public class ConsultaServiceImpl implements ConsultaService {
 
 //PARA IMPRIMIR LA RECETA
-    private static final String CLINICA_NOMBRE = "Área de Salud UNAG";
-    private static final String CLINICA_DIRECCION = "Universidad Nacional de Agricultura, Catacamas, Olancho";
+    private static final String CLINICA_NOMBRE = "Área de Salud UNAH";
+    private static final String CLINICA_DIRECCION = "Universidad Nacional AUTONOMA DE HONDURAS, CU, Tegucigalpa";
     private static final String CLINICA_TELEFONO = "+504 2799-0000";
 
 
@@ -95,48 +96,58 @@ public class ConsultaServiceImpl implements ConsultaService {
         // ==========================================================
         // 5. Marcar la Cita como Atendida
         // ==========================================================
-        com.clinica.api.Models.ModuloCitas.EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
-            .orElseGet(() -> estadoCitasRepository.findByEstadoIgnoreCase("Finalizada")
-            .orElseThrow(() -> new IllegalStateException("Estado 'Agendado' o 'Finalizada' no existe en la base de datos.")));
+        EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
+            .orElseGet(() -> estadoCitasRepository.findByEstadoIgnoreCase("Confirmada")
+            .orElseThrow(() -> new IllegalStateException("Estado 'Agendado' o 'Confirmada' no existe en la base de datos.")));
         
         cita.setEstadoCita(estadoAtendida);
         citaRepository.save(cita); // Actualizamos el estado en la base de datos
 
         return consultaGuardada;
     }
-    @Override
+
+
+@Override
     @Transactional(readOnly = true)
     public List<HistorialConsultaDTO> obtenerHistorialClinico(UUID idExpediente) {
         
-        // Fail-Fast: Verificación temprana
         if (!expedienteRepository.existsById(idExpediente)) {
-            throw new IllegalArgumentException("El expediente indicado no existe en el sistema.");
+            throw new ResourceNotFoundException("El expediente clínico indicado no existe en el sistema.");
         }
 
         List<ConsultaModel> consultas = consultaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
 
         return consultas.stream().map(consulta -> {
-            // Navegación segura por el grafo de objetos
-            PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
-            String nombreCompleto = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
+            
+            // Navegación segura contra NullPointerException para armar el nombre del médico
+            String nombreMedico = "Médico no registrado";
+            if (consulta.getCita() != null && 
+                consulta.getCita().getMedico() != null && 
+                consulta.getCita().getMedico().getEmpleado() != null && 
+                consulta.getCita().getMedico().getEmpleado().getPersona() != null) {
+                
+                PersonaModel persona = consulta.getCita().getMedico().getEmpleado().getPersona();
+                nombreMedico = (persona.getPrimerNombre() != null ? persona.getPrimerNombre() : "") + " " +
+                               (persona.getPrimerApellido() != null ? persona.getPrimerApellido() : "");
+                nombreMedico = nombreMedico.trim();
+            }
 
-            // Verifica si existe la receta asociada
-            // Nota: Ajusta .getIdConsultas() al nombre exacto de la llave primaria de tu ConsultaModel (ej. idconsulta)
+            // Validación de existencia de recetas asociadas a esta consulta
             boolean tieneReceta = !recetaRepository.findByConsulta_IdConsultas(consulta.getIdConsultas()).isEmpty();
 
             return new HistorialConsultaDTO(
                 consulta.getIdConsultas(),
                 consulta.getFecha(),
-                consulta.getCampo(),
+                consulta.getCampo() != null ? consulta.getCampo() : "General",
                 consulta.getDiagnostico(),
-                nombreCompleto,
-                consulta.getDiasReposo(), 
-                tieneReceta               
+                nombreMedico,
+                consulta.getDiasReposo() != null ? consulta.getDiasReposo() : 0,
+                tieneReceta
             );
         }).collect(Collectors.toList());
     }
-
-         @Override
+    
+    @Override
     @Transactional(readOnly = true)
     public ImprimirRecetaDTO imprimirReceta(java.util.UUID idConsulta) {
         ConsultaModel consulta = consultaRepository.findById(idConsulta)
