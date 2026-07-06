@@ -16,42 +16,35 @@ import com.clinica.api.Repository.ModuloLogin.UsuarioRepository;
 
 import lombok.RequiredArgsConstructor;
 
-
 @Service
 @RequiredArgsConstructor
-public class UserDetailServiceImpl implements UserDetailsService{
+public class UserDetailServiceImpl implements UserDetailsService {
 
     private final UsuarioRepository usuarioRepository;
-    private  UsuarioModel usuarioModel;
+    
+
 
     @Override
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
+        
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con correo: " + correo));
-
-        //String nombreRol = usuario.getRol().getNombrerol().toUpperCase();
-
-        /*return new User(
-                usuario.getCorreoInstitucional(),
-                usuario.getUsuariopassword(),
-                Collections.singletonList(new SimpleGrantedAuthority(nombreRol))
-        );*/
-
 
         List<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority(usuario.getRol().getNombrerol()));
 
-        // Esto es lo que Spring Security compara contra el .hasAuthority() del SecurityConfig
+
+        boolean isActive = usuario.getActivo() != null ? usuario.getActivo() : false;
+
         return new User(
             usuario.getCorreoInstitucional(),
             usuario.getUsuariopassword(),
+            isActive, 
+            true,     // 2. accountNonExpired: (La cuenta no ha caducado)
+            true,     // 3. credentialsNonExpired: (La contraseña no ha caducado)
+            true,     // 4. accountNonLocked: (La cuenta no está bloqueada por intentos fallidos)
             authorities
         );
-
-
     }
 
-    public boolean isEnabled() {
-        return usuarioModel.getActivo(); 
-    }
 }

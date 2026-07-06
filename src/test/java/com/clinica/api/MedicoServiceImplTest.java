@@ -26,6 +26,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.clinica.api.DTO.ModuloMedicos.HorarioBloqueDTO;
 import com.clinica.api.DTO.ModuloMedicos.MedicoAuthDTO;
 import com.clinica.api.DTO.ModuloMedicos.ObtenerMedicoDTO;
+import com.clinica.api.Mappers.ModuloMedicos.MedicoMapper;
+import com.clinica.api.Mappers.ModuloMedicos.TurnoHorarioMapper;
 import com.clinica.api.Models.Enums.TurnoEnum;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
@@ -49,6 +51,13 @@ class MedicoServiceImplTest {
 
     @Mock
     private HorarioMedicoService horarioMedicoService;
+
+    // 👇 NUEVAS DEPENDENCIAS SIMULADAS (MOCKS)
+    @Mock
+    private MedicoMapper medicoMapper;
+
+    @Mock
+    private TurnoHorarioMapper turnoHorarioMapper;
 
     @InjectMocks
     private MedicoServiceImpl medicoService;
@@ -95,8 +104,11 @@ class MedicoServiceImplTest {
         medico2.setEmpleado(empleado2);
         medico2.setEspecialidad(especialidad2);
 
-        //Usa el método optimizado para N+1
         when(medicoRepository.findAllWithDetails()).thenReturn(Arrays.asList(medico1, medico2));
+        
+        // 👇 Entrenamiento del nuevo Mapper
+        when(medicoMapper.obtenerNombreCompleto(medico1)).thenReturn("Carlos Gomez");
+        when(medicoMapper.obtenerNombreCompleto(medico2)).thenReturn("Ana Martinez");
 
         // 2. Act
         List<ObtenerMedicoDTO> resultado = medicoService.obtenerTodosLosMedicos();
@@ -110,6 +122,7 @@ class MedicoServiceImplTest {
         assertEquals("Pediatría", resultado.get(1).getEspecialidad());
         
         verify(medicoRepository, times(1)).findAllWithDetails();
+        verify(medicoMapper, times(2)).obtenerNombreCompleto(any(MedicoModel.class));
     }
 
     // ==========================================
@@ -118,7 +131,6 @@ class MedicoServiceImplTest {
     @Test
     void obtenerTodosLosMedicos_SinDatos_RetornaListaVacia() {
         // 1. Arrange
-        //Usa el método optimizado
         when(medicoRepository.findAllWithDetails()).thenReturn(Collections.emptyList());
 
         // 2. Act
@@ -128,8 +140,8 @@ class MedicoServiceImplTest {
         assertNotNull(resultado, "Incluso sin registros, la lista no debe ser nula");
         assertTrue(resultado.isEmpty(), "La lista de médicos debe estar vacía");
         
-
         verify(medicoRepository, times(1)).findAllWithDetails();
+        verify(medicoMapper, never()).obtenerNombreCompleto(any());
     }
 
     // ==========================================
@@ -154,6 +166,9 @@ class MedicoServiceImplTest {
 
         when(medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(correo))
             .thenReturn(java.util.Optional.of(medicoMock));
+            
+        // 👇 Entrenamiento del nuevo Mapper
+        when(medicoMapper.obtenerNombreCompleto(medicoMock)).thenReturn("Carlos Gomez");
 
         // 2. Act
         MedicoAuthDTO resultado = medicoService.obtenerPerfilMedicoAutenticado(correo);
@@ -208,6 +223,13 @@ class MedicoServiceImplTest {
 
         when(especialidadRepository.findById(idEspecialidad)).thenReturn(java.util.Optional.of(especialidadMock));
         when(medicoRepository.save(any(MedicoModel.class))).thenReturn(medicoGuardado);
+        
+        // 👇 Entrenamiento del TurnoHorarioMapper
+        List<HorarioBloqueDTO> bloquesSimulados = Arrays.asList(
+            new HorarioBloqueDTO(), new HorarioBloqueDTO(), new HorarioBloqueDTO(),
+            new HorarioBloqueDTO(), new HorarioBloqueDTO()
+        );
+        when(turnoHorarioMapper.convertirTurnoABloques(turno)).thenReturn(bloquesSimulados);
 
         // 2. Act
         medicoService.registrarMedicoAsociado(empleadoMock, idEspecialidad, turno);
@@ -215,7 +237,7 @@ class MedicoServiceImplTest {
         // 3. Assert
         verify(especialidadRepository, times(1)).findById(idEspecialidad);
         verify(medicoRepository, times(1)).save(any(MedicoModel.class));
-        
+        verify(turnoHorarioMapper, times(1)).convertirTurnoABloques(turno);
         verify(horarioMedicoService, times(1)).configurarCuadricula(eq(idMedicoGenerado), bloquesCaptor.capture());
 
         List<HorarioBloqueDTO> bloquesPasados = bloquesCaptor.getValue();
@@ -243,5 +265,6 @@ class MedicoServiceImplTest {
 
         verify(medicoRepository, never()).save(any(MedicoModel.class));
         verify(horarioMedicoService, never()).configurarCuadricula(any(), any());
+        verify(turnoHorarioMapper, never()).convertirTurnoABloques(any());
     }
 }
