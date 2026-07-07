@@ -106,7 +106,7 @@ public class ConsultaServiceImpl implements ConsultaService {
         return consultaGuardada;
     }
 
-
+    //Comentario para pruebas
 @Override
     @Transactional(readOnly = true)
     public List<HistorialConsultaDTO> obtenerHistorialClinico(UUID idExpediente) {
