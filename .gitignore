@@ -33,3 +33,7 @@ target/
 
 # Variables de entorno
 .env
+
+
+#Properties
+src/main/resources/application.properties
