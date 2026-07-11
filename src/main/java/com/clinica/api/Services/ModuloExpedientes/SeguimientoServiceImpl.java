@@ -33,7 +33,7 @@ public class SeguimientoServiceImpl implements SeguimientoService{
     @Transactional
     public List<SeguimientoResponseDTO> obtenerSeguimientosPendientes() {
         List<ConsultaModel> consultasPendientes = consultaRepository
-        .findBy_RequireSeguimiento_True_And_EstadoSeguimiento_OrderBy_FechaSeguimiento_Asc("PENDIENTE");
+        .findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE");
 
         return consultasPendientes.stream().map(consulta ->{ ///STREAM PARA FILTRAR DATOS
 

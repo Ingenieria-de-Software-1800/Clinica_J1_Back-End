@@ -18,6 +18,6 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
 
     //HU-19 OBTENER LA BANDEJA DE SEGUIMIENTOS PENDIENTES
 
-    List<ConsultaModel> findBy_RequireSeguimiento_True_And_EstadoSeguimiento_OrderBy_FechaSeguimiento_Asc(String estado);
+    List<ConsultaModel> findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc(String estado);
 
 }
