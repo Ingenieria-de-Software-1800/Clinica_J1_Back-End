@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
+import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 
@@ -61,4 +62,13 @@ public class CitaModel {
 
     @Column(name= "motivocancelacion",length=300, nullable=false)
     private String motivocancelacion;
+
+    @Column(name="es_seguimiento")
+    private Boolean esSeguimiento = false;
+
+    //HU-19-RELACION RECURSIVA: LA CITA PUEDE ORGANIZARSE DE UNA CONSULTA PREVIA
+    //SE TRAE EL ID DESDE LA CONSULTA SE QUE SE ORGANIZO
+    @ManyToOne(fetch= FetchType.LAZY)
+    @JoinColumn(name="id_consulta_origen")
+    private ConsultaModel consultaOrigen;
 }

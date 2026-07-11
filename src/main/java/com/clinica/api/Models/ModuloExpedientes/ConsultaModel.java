@@ -54,6 +54,15 @@ public class ConsultaModel {
     @Column(name="dias_reposo")
     private Integer diasReposo;
 
+    @Column(name="require_seguimiento")
+    private Boolean requireSeguimiento = false;
+
+    @Column(name="fecha_seguimiento")
+    private LocalDate fechaSeguimiento;
+
+    @Column(name="estado_seguimiento")
+    private String estadoSeguimiento = "NO_APLICA";
+
     /*public enum EstadoConsulta {
         EN_PROCESO,
         FINALIZADA
