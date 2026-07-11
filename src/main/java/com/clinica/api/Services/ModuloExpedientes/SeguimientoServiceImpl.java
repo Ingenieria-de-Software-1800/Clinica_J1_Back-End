@@ -62,10 +62,10 @@ public class SeguimientoServiceImpl implements SeguimientoService{
         //1 CONSULTA ORIGEN
 
         ConsultaModel consultaOrigen = consultaRepository.findById(dto.getIdConsultaOrigen())
-        .orElseThrow(()-> new ResourceNotFoundException("Consulta no encontrada"));
+        .orElseThrow(()-> new ResourceNotFoundException("La consulta de origen no existe."));
 
         if (!"PENDIENTE".equals(consultaOrigen.getEstadoSeguimiento())){
-            throw new IllegalStateException("La consulta ya fue agendada o cancelada previamente");
+            throw new IllegalStateException("Esta consulta ya fue agendada o cancelada previamente.");
         }
 
         //2. CREAR CITA HERENDANDO DE ESTUDIANTE Y MEDICO
@@ -81,14 +81,14 @@ public class SeguimientoServiceImpl implements SeguimientoService{
         nuevaCita.setConsultaOrigen(consultaOrigen);
 
         //ESTADO INICIAL DE LA CITA
-        EstadoCitasModel estadoAgendado = estadoCitasRepository.findByEstadoIgnoreCase("AGENDADA")
-        .orElseThrow(()-> new IllegalStateException("Estado de cita AGENDADA no encontrado"));
+        EstadoCitasModel estadoAgendado = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
+        .orElseThrow(()-> new IllegalStateException("Estado 'Agendado' no configurado."));
         nuevaCita.setEstadoCita(estadoAgendado);
 
         CitaModel citaguardada = citaRepository.save(nuevaCita);
 
         //CAMBIAR ESTADO DE ORIGEN DE LA CONSULTA DE ORIGEN
-        consultaOrigen.setEstadoSeguimiento("AGENDADA");
+        consultaOrigen.setEstadoSeguimiento("AGENDADO");
         consultaRepository.save(consultaOrigen);
 
         return citaguardada.getIdcita();
