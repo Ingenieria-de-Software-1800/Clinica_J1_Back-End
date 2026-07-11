@@ -1,6 +1,7 @@
 package com.clinica.api.DTO.ModuloExpedientes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.validation.constraints.Min;
@@ -47,4 +48,11 @@ public class AtencionMedicaDTO {
     private Boolean diabetes;
 
     private UUID idets;
+
+    //HU-19 
+    private Boolean requiereSeguimiento;
+
+    private LocalDate fechaSeguimiento;
+    //HU-19
+
 }
