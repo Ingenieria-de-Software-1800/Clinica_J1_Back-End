@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import com.clinica.api.DTO.ModuloExpedientes.AtencionMedicaDTO;
 import com.clinica.api.DTO.ModuloExpedientes.HistorialConsultaDTO;
-import com.clinica.api.DTO.ModuloMedicos.ImprimirRecetaDTO;
+
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 
 public interface  ConsultaService {
@@ -15,7 +15,7 @@ public interface  ConsultaService {
     List<HistorialConsultaDTO> obtenerHistorialClinico(UUID idExpediente);
     //Historial Clinico
 
-    ImprimirRecetaDTO imprimirReceta(UUID idConsulta);
+
 
     //List<HistorialDTO> obtenerHistorial(UUID idEstudiante);
 }
