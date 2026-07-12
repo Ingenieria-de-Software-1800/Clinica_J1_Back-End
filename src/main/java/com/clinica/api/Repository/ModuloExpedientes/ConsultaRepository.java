@@ -16,4 +16,8 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
 
     boolean existsByCita_Idcita(UUID idCita);
 
+    //HU-19 OBTENER LA BANDEJA DE SEGUIMIENTOS PENDIENTES
+
+    List<ConsultaModel> findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc(String estado);
+
 }
