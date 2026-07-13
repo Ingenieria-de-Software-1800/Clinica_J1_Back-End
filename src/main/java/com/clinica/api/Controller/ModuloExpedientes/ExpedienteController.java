@@ -1,6 +1,7 @@
 package com.clinica.api.Controller.ModuloExpedientes;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,10 +13,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO;
+import com.clinica.api.DTO.ModuloExpedientes.AtencionMedicaDTO;
 import com.clinica.api.DTO.ModuloExpedientes.ExpedienteDTO;
+import com.clinica.api.DTO.ModuloExpedientes.InformacionResponseDTO;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.clinica.api.Services.ModuloExpedientes.EstudianteInformacionService;
 import com.clinica.api.Services.ModuloExpedientes.ExpedienteService;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -24,9 +30,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ExpedienteController {
 
-    // Dependencia acoplada a la abstracción (Interfaz), no a la implementación
     private final ExpedienteService expedienteService;
-
+    private final EstudianteInformacionService informacionService;
 
     @PostMapping
     public ResponseEntity<ExpedienteModel> crearExpediente(@Valid @RequestBody ExpedienteDTO dto) {
@@ -38,37 +43,41 @@ public class ExpedienteController {
     public ResponseEntity<ExpedienteModel> buscarExpediente(@PathVariable String numeroCuenta) {
         ExpedienteModel expediente = expedienteService.buscarPorCuenta(numeroCuenta);
         return ResponseEntity.ok(expediente);
-
-
     }
 
     @GetMapping("/buscar/nombre/{termino}")
     public ResponseEntity<List<ExpedienteModel>> buscarPorNombre(@PathVariable String termino) {
         List<ExpedienteModel> expedientes = expedienteService.buscarPorNombre(termino);
         return ResponseEntity.ok(expedientes);
-
     }
 
     @PatchMapping("/{idExpediente}/tipo-sangre")
     public ResponseEntity<?> actualizarTipoSangre(
-            @PathVariable java.util.UUID idExpediente,
-            @Valid @RequestBody com.clinica.api.DTO.ModuloExpedientes.ActualizarTipoSangreDTO dto) {
-        
+            @PathVariable UUID idExpediente,
+            @Valid @RequestBody ActualizarTipoSangreDTO dto) {
+
         try {
             expedienteService.actualizarTipoSangre(idExpediente, dto);
-            
             return ResponseEntity.ok(
                 java.util.Map.of(
                     "mensaje", "Tipo de sangre actualizado correctamente",
                     "idTipoSangre", dto.getIdTipoSangre()
                 )
             );
-            
-        } catch (jakarta.persistence.EntityNotFoundException e) {
+        } catch (EntityNotFoundException e) {
             return new ResponseEntity<>(
-                java.util.Map.of("error", e.getMessage()), 
-                org.springframework.http.HttpStatus.NOT_FOUND
+                java.util.Map.of("error", e.getMessage()),
+                HttpStatus.NOT_FOUND
             );
         }
+    }
+
+    @PatchMapping("/{idExpediente}/informacion")
+    public ResponseEntity<InformacionResponseDTO> actualizarInformacion(
+            @PathVariable UUID idExpediente,
+            @RequestBody AtencionMedicaDTO dto) {
+
+        InformacionResponseDTO response = informacionService.actualizarMetricasPorExpediente(idExpediente, dto);
+        return ResponseEntity.ok(response);
     }
 }
