@@ -54,6 +54,12 @@ public class ExpedienteServiceImpl implements ExpedienteService {
     }
 
     @Override
+    public ExpedienteModel buscarPorId(UUID idExpediente) {
+        return expedienteRepository.findById(idExpediente)
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró el expediente indicado."));
+    }
+
+    @Override
     public ExpedienteModel buscarPorCuenta(String numeroCuenta) {
         return expedienteRepository.findByEstudianteNoCuenta(numeroCuenta)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró ningún expediente médico asociado a esta cuenta."));

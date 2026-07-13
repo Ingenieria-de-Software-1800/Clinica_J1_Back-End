@@ -41,4 +41,4 @@ jobs:
           containerAppName: backend-clinica
           resourceGroup: RecursosUnah_v3
           imageToBuild: clinicaback.azurecr.io/backend-clinica:${{ github.sha }}
-          environmentVariables: JWT_SECRET=${{ secrets.JWT_SECRET }} JWT_EXPIRATION=86400000
+          environmentVariables: JWT_SECRET=${{ secrets.JWT_SECRET }} JWT_EXPIRATION=86400000 DB_URL=${{ secrets.DB_URL }} DB_USERNAME=${{ secrets.DB_USERNAME }} DB_PASSWORD=${{ secrets.DB_PASSWORD }}
