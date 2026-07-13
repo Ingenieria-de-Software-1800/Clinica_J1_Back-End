@@ -19,5 +19,9 @@ COPY --from=build /app/target/*.jar app.jar
 # Exponemos el puerto en el que corre tu Spring Boot
 EXPOSE 8081
 
+# Variables de entorno (los valores se inyectan en tiempo de ejecución, no aquí)
+ENV JWT_SECRET=""
+ENV JWT_EXPIRATION="86400000"
+
 # Comando para ejecutar la aplicación
 ENTRYPOINT ["java", "-jar", "app.jar"]
