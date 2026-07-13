@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.DTO.ModuloMedicos.ImprimirRecetaDTO;
 import com.clinica.api.DTO.ModuloMedicos.MedicamentoDTO;
 import com.clinica.api.DTO.ModuloMedicos.RecetaDTO;
 import com.clinica.api.DTO.ModuloMedicos.RecetaResponseDTO;
@@ -18,6 +19,8 @@ import com.clinica.api.Models.ModuloMedicos.MedicamentoModel;
 import com.clinica.api.Models.ModuloMedicos.MedicamentoRecetaModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
+import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
+import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
 import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
 import com.clinica.api.Repository.ModuloMedicos.MedicamentoRecetaRepository;
 import com.clinica.api.Repository.ModuloMedicos.MedicamentoRepository;
@@ -29,6 +32,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class RecetaServiceImpl implements RecetaService {
+
+    //PARA IMPRIMIR LA RECETA
+    private static final String CLINICA_NOMBRE = "Área de Salud UNAH";
+    private static final String CLINICA_DIRECCION = "Universidad Nacional AUTONOMA DE HONDURAS, CU, Tegucigalpa";
+    private static final String CLINICA_TELEFONO = "+504 2799-0000";
 
     private final ConsultaRepository consultaRepository;
     private final MedicoRepository medicoRepository;
@@ -123,6 +131,63 @@ public class RecetaServiceImpl implements RecetaService {
                 receta.getEstudiante().getIdestudiante(),
                 receta.getFechaEmision(),
                 medicamentosReceta);
+    }
+
+    //print receta
+    @Override
+    @Transactional(readOnly = true)
+    public ImprimirRecetaDTO imprimirReceta(java.util.UUID idConsulta) {
+        ConsultaModel consulta = consultaRepository.findById(idConsulta)
+                .orElseThrow(() -> new ResourceNotFoundException("La consulta indicada no existe en el sistema."));
+
+        List<RecetaMedicaModel> recetas = recetaRepository.findByConsulta_IdConsultas(idConsulta);
+        List<ImprimirRecetaDTO.ImprimirMedicamentosDTO> medicamentos = recetas.stream()
+                .filter(receta -> receta.getDetallesReceta() != null)
+                .flatMap(receta -> receta.getDetallesReceta().stream())
+                .map(detalle -> new ImprimirRecetaDTO.ImprimirMedicamentosDTO(
+                        detalle.getMedicamento().getNombre(),
+                        detalle.getCantidad(),
+                        detalle.getMedicamento().getUnidad() != null
+                                ? detalle.getMedicamento().getUnidad().getUnidad()
+                                : null))
+                .toList();
+
+        EstudiantesModel estudiante = consulta.getExpediente() != null ? consulta.getExpediente().getEstudiante() : null;
+        PersonaModel personaPaciente = estudiante != null ? estudiante.getPersona() : null;
+
+        String nombrePaciente = "";
+        if (personaPaciente != null) {
+            nombrePaciente = (personaPaciente.getPrimerNombre() != null ? personaPaciente.getPrimerNombre() : "") + " " +
+                             (personaPaciente.getPrimerApellido() != null ? personaPaciente.getPrimerApellido() : "");
+            nombrePaciente = nombrePaciente.trim();
+        }
+
+        String noCuentaPaciente = estudiante != null ? estudiante.getNoCuenta() : "";
+
+        MedicoModel medico = consulta.getCita() != null ? consulta.getCita().getMedico() : null;
+        EmpleadoModel empleado = medico != null ? medico.getEmpleado() : null;
+        PersonaModel personaMedico = empleado != null ? empleado.getPersona() : null;
+
+        String nombreMedico = "";
+        if (personaMedico != null) {
+            nombreMedico = (personaMedico.getPrimerNombre() != null ? personaMedico.getPrimerNombre() : "") + " " +
+                           (personaMedico.getPrimerApellido() != null ? personaMedico.getPrimerApellido() : "");
+            nombreMedico = nombreMedico.trim();
+        }
+
+        return new ImprimirRecetaDTO(
+                CLINICA_NOMBRE,
+                CLINICA_DIRECCION,
+                CLINICA_TELEFONO,
+                nombrePaciente,
+                noCuentaPaciente,
+                nombreMedico,
+                medico != null && medico.getEspecialidad() != null ? medico.getEspecialidad().getNombreespecialidad() : null,
+                consulta.getIdConsultas(),
+                consulta.getFecha(),
+                !medicamentos.isEmpty(),
+                medicamentos
+        );
     }
 
 }

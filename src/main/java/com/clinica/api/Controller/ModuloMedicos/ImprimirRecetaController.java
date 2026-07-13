@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.ModuloMedicos.ImprimirRecetaDTO;
-import com.clinica.api.Services.ModuloExpedientes.ConsultaService;
+import com.clinica.api.Services.ModuloMedicos.RecetaService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,12 +18,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ImprimirRecetaController {
 
-    private final ConsultaService consultaService;
+    private final RecetaService recetaService;
 
 
     @GetMapping("/{id}/documento-impresion")
     public ResponseEntity<ImprimirRecetaDTO> obtenerDocumentoImpresion(@PathVariable UUID id) {
-        ImprimirRecetaDTO documento = consultaService.imprimirReceta(id);
+        ImprimirRecetaDTO documento = recetaService.imprimirReceta(id);
         return ResponseEntity.ok(documento);
     }
 }

@@ -12,17 +12,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.clinica.api.DTO.ModuloExpedientes.ExpedienteDTO;
+import com.clinica.api.DTO.ModuloUsuarios.ActualizarContactoDTO;
 import com.clinica.api.DTO.ModuloUsuarios.RegistroCompletoDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloExpedientes.CentroModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
 import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
@@ -199,4 +200,138 @@ class UsuarioServiceImplTest {
         assertEquals("El usuario especificado no existe.", excepcion.getMessage());
         verify(usuarioRepository, times(0)).save(any());
     }
+    @Test
+void actualizarContactoEstudiante_datosValidos_actualizaCorrectamente() {
+
+    UUID idEstudiante = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+    dto.setTelefono("99998888");
+    dto.setCorreoInstitucional("nuevo@unah.hn");
+
+    PersonaModel persona = new PersonaModel();
+    persona.setTelefono("88887777");
+
+    UsuarioModel usuario = new UsuarioModel();
+    usuario.setIdusuario(UUID.randomUUID());
+    usuario.setCorreoInstitucional("viejo@unah.hn");
+
+    EstudiantesModel estudiante = new EstudiantesModel();
+    estudiante.setPersona(persona);
+    estudiante.setUsuario(usuario);
+
+    when(estudianteRepository.findById(idEstudiante))
+            .thenReturn(Optional.of(estudiante));
+
+    when(usuarioRepository.findByCorreoInstitucional("nuevo@unah.hn"))
+            .thenReturn(Optional.empty());
+
+    usuarioService.actualizarContactoEstudiante(idEstudiante, dto);
+
+    assertEquals("99998888", persona.getTelefono());
+    assertEquals("nuevo@unah.hn", usuario.getCorreoInstitucional());
+
+    verify(personaRepository).save(persona);
+    verify(usuarioRepository).save(usuario);
+}
+@Test
+void actualizarContactoEstudiante_sinDatos_lanzaExcepcion() {
+
+    UUID id = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+
+    IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class,
+            () -> usuarioService.actualizarContactoEstudiante(id, dto)
+    );
+
+    assertEquals(
+            "Debe proporcionar al menos el teléfono o el correo electrónico a actualizar.",
+            ex.getMessage());
+
+    verify(estudianteRepository, times(0)).findById(any());
+}
+@Test
+void actualizarContactoEstudiante_estudianteNoExiste_lanzaExcepcion() {
+
+    UUID id = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+    dto.setTelefono("99998888");
+
+    when(estudianteRepository.findById(id))
+            .thenReturn(Optional.empty());
+
+    assertThrows(
+            ResourceNotFoundException.class,
+            () -> usuarioService.actualizarContactoEstudiante(id, dto)
+    );
+
+    verify(personaRepository, times(0)).save(any());
+    verify(usuarioRepository, times(0)).save(any());
+}
+@Test
+void actualizarContactoEstudiante_correoDuplicado_lanzaExcepcion() {
+
+    UUID id = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+    dto.setCorreoInstitucional("duplicado@unah.hn");
+
+    PersonaModel persona = new PersonaModel();
+
+    UsuarioModel usuarioActual = new UsuarioModel();
+    usuarioActual.setIdusuario(UUID.randomUUID());
+
+    EstudiantesModel estudiante = new EstudiantesModel();
+    estudiante.setPersona(persona);
+    estudiante.setUsuario(usuarioActual);
+
+    UsuarioModel otroUsuario = new UsuarioModel();
+    otroUsuario.setIdusuario(UUID.randomUUID());
+
+    when(estudianteRepository.findById(id))
+            .thenReturn(Optional.of(estudiante));
+
+    when(usuarioRepository.findByCorreoInstitucional("duplicado@unah.hn"))
+            .thenReturn(Optional.of(otroUsuario));
+
+    IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class,
+            () -> usuarioService.actualizarContactoEstudiante(id, dto)
+    );
+
+    assertTrue(ex.getMessage().contains("Conflicto"));
+
+    verify(usuarioRepository, times(0)).save(any());
+}
+@Test
+void actualizarContactoEstudiante_soloTelefono_actualizaTelefono() {
+
+    UUID id = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+    dto.setTelefono("99991111");
+
+    PersonaModel persona = new PersonaModel();
+
+    UsuarioModel usuario = new UsuarioModel();
+    usuario.setIdusuario(UUID.randomUUID());
+
+    EstudiantesModel estudiante = new EstudiantesModel();
+    estudiante.setPersona(persona);
+    estudiante.setUsuario(usuario);
+
+    when(estudianteRepository.findById(id))
+            .thenReturn(Optional.of(estudiante));
+
+    usuarioService.actualizarContactoEstudiante(id, dto);
+
+    assertEquals("99991111", persona.getTelefono());
+
+    verify(personaRepository).save(persona);
+    verify(usuarioRepository, never()).save(any());
+}
+
 }

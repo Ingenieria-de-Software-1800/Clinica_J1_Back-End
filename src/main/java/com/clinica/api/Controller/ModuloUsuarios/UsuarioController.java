@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.clinica.api.DTO.ModuloUsuarios.ActualizarContactoDTO;
 import com.clinica.api.DTO.ModuloUsuarios.RegistroCompletoDTO;
 import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
 import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
@@ -72,5 +73,14 @@ public class UsuarioController {
     }
 
 
+    @PreAuthorize("hasAnyAuthority('RECEPCIONISTA','ADMINISTRADOR')")
+    @PatchMapping("/estudiantes/{idEstudiante}/contacto")
+    public ResponseEntity<String> actualizarContactoEstudiante(
+            @PathVariable UUID idEstudiante,
+            @Valid @RequestBody ActualizarContactoDTO dto) {
+
+        usuarioService.actualizarContactoEstudiante(idEstudiante, dto);
+        return ResponseEntity.ok("Datos de contacto actualizados exitosamente");
+    }
 
 }

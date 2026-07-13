@@ -2,6 +2,7 @@ package com.clinica.api;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -10,11 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +24,11 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import com.clinica.api.Controller.ModuloUsuarios.UsuarioController;
+import com.clinica.api.DTO.ModuloUsuarios.ActualizarContactoDTO;
 import com.clinica.api.DTO.ModuloUsuarios.RegistroCompletoDTO;
 import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
 import com.clinica.api.Services.ModuloUsuarios.UsuarioService;
+
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioControllerTest {
@@ -76,4 +78,22 @@ class UsuarioControllerTest {
         assertNotNull(response.getBody());
         assertEquals("nuevo@unah.hn", response.getBody().getCorreoInstitucional());
     }
+    @Test
+void actualizarContactoEstudiante() {
+
+    UUID id = UUID.randomUUID();
+
+    ActualizarContactoDTO dto = new ActualizarContactoDTO();
+    dto.setTelefono("99998888");
+
+    ResponseEntity<String> response =
+            usuarioController.actualizarContactoEstudiante(id, dto);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(
+            "Datos de contacto actualizados exitosamente",
+            response.getBody());
+
+    verify(usuarioService).actualizarContactoEstudiante(id, dto);
+}
 }

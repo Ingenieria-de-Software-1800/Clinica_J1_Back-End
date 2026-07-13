@@ -7,7 +7,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.clinica.api.DTO.ModuloUsuarios.ActualizarContactoDTO;
 import com.clinica.api.DTO.ModuloUsuarios.RegistroCompletoDTO;
+import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloExpedientes.CentroModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
 import com.clinica.api.Models.ModuloUsuarios.CargoModel;
@@ -40,6 +42,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final EstudianteRepository estudianteRepository;
     private final EmpleadoRepository empleadoRepository;
     private final PasswordEncoder passwordEncoder;
+
     
     private final MedicoService medicoService;
     
@@ -173,4 +176,46 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         usuarioRepository.save(usuario);
     }
+
+    //update telefono y correo de estudiante
+
+    @Override
+    @Transactional
+    public void actualizarContactoEstudiante(UUID idEstudiante, ActualizarContactoDTO dto) {
+
+        boolean sinTelefono = dto.getTelefono() == null || dto.getTelefono().isBlank();
+        boolean sinCorreo = dto.getCorreoInstitucional() == null || dto.getCorreoInstitucional().isBlank();
+
+        if (sinTelefono && sinCorreo) {
+            throw new IllegalArgumentException(
+                    "Debe proporcionar al menos el teléfono o el correo electrónico a actualizar.");
+        }
+
+        EstudiantesModel estudiante = estudianteRepository.findById(idEstudiante)
+                .orElseThrow(() -> new ResourceNotFoundException("El estudiante indicado no existe en el sistema."));
+
+        // Teléfono: propiedad de PersonaModel, se persiste vía PersonaRepository
+        if (!sinTelefono) {
+            PersonaModel persona = estudiante.getPersona();
+            persona.setTelefono(dto.getTelefono());
+            personaRepository.save(persona);
+        }
+
+        // Correo institucional: propiedad de UsuarioModel, se persiste vía UsuarioRepository
+        if (!sinCorreo) {
+            UsuarioModel usuarioEstudiante = estudiante.getUsuario();
+
+            usuarioRepository.findByCorreoInstitucional(dto.getCorreoInstitucional())
+                    .filter(u -> !u.getIdusuario().equals(usuarioEstudiante.getIdusuario()))
+                    .ifPresent(u -> {
+                        throw new IllegalArgumentException(
+                                "Conflicto: El correo institucional ya pertenece a otra cuenta.");
+                    });
+
+            usuarioEstudiante.setCorreoInstitucional(dto.getCorreoInstitucional());
+            usuarioRepository.save(usuarioEstudiante);
+        }
+    }
+
+
 }
