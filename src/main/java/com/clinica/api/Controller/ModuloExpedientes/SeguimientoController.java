@@ -30,7 +30,7 @@ public class SeguimientoController {
 
     //PERMISOS DE AUTORIZACION
     //ENDPOINT PARA OBTENER LA BANDEJA DE SEGUIMIENTOS PENDIENTES
-    @PreAuthorize("hasAnyAhutority('RECEPCIONISTA','MEDICO', 'ADMINISTRADOR')")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONISTA','MEDICO', 'ADMINISTRADOR')")
     @GetMapping("/pendientes")
     public ResponseEntity<List<SeguimientoResponseDTO>> obtenerSeguimientosPendientes(){
         return ResponseEntity.ok(seguimientoService.obtenerSeguimientosPendientes());
