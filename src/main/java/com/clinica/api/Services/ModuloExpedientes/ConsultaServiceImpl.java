@@ -10,21 +10,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.ModuloExpedientes.AtencionMedicaDTO;
 import com.clinica.api.DTO.ModuloExpedientes.HistorialConsultaDTO;
-
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
-
 import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
 import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
 import com.clinica.api.Repository.ModuloMedicos.RecetaRepository;
-
+import com.clinica.api.Services.ModuloMedicos.RecetaService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,12 +38,12 @@ public class ConsultaServiceImpl implements ConsultaService {
     private final ExpedienteRepository expedienteRepository;
     private final CitaRepository citaRepository;
     private final EstudianteInformacionService informacionService;
- 
+    private final RecetaService recetaService;
     private final RecetaRepository recetaRepository;
 
     private final EstadoCitasRepository estadoCitasRepository;
 
-@Override
+    @Override
     @Transactional
     public ConsultaModel registrarAtencionMedica(AtencionMedicaDTO dto) {
         
@@ -90,12 +88,16 @@ public class ConsultaServiceImpl implements ConsultaService {
         // ==========================================================
         ConsultaModel consultaGuardada = consultaRepository.save(nuevaConsulta);
 
+        if (dto.getMedicamentos() != null && !dto.getMedicamentos().isEmpty()) {
+            recetaService.generarRecetaInterna(consultaGuardada.getIdConsultas(), dto.getMedicamentos());
+        }
+
         // ==========================================================
         // 5. Marcar la Cita como Atendida
         // ==========================================================
-        EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Agendado")
+        EstadoCitasModel estadoAtendida = estadoCitasRepository.findByEstadoIgnoreCase("Atendida")
             .orElseGet(() -> estadoCitasRepository.findByEstadoIgnoreCase("Confirmada")
-            .orElseThrow(() -> new IllegalStateException("Estado 'Agendado' o 'Confirmada' no existe en la base de datos.")));
+            .orElseThrow(() -> new IllegalStateException("Estado 'Atendida' o 'Confirmada' no existe en la base de datos.")));
         
         cita.setEstadoCita(estadoAtendida);
         citaRepository.save(cita); // Actualizamos el estado en la base de datos

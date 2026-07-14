@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DocumentoServiceImpl implements DocumentoService{
 
-    private ConsultaRepository consultaRepository;
+    private final ConsultaRepository consultaRepository;
 
     @Override
     @Transactional

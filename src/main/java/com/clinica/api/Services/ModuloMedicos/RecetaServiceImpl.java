@@ -190,4 +190,28 @@ public class RecetaServiceImpl implements RecetaService {
         );
     }
 
+    @Override
+    @Transactional
+    public void generarRecetaInterna(UUID idConsulta, List<MedicamentoDTO> medicamentos) {
+        
+        // 1. Reutilizamosmétodos privados existentes
+        ConsultaModel consulta = obtenerConsulta(idConsulta);
+        EstudiantesModel estudiante = obtenerEstudianteDeLaConsulta(consulta);
+        
+        // 2. Obtenemos el médico directamente de la cita (no ocupamos el correo)
+        MedicoModel medico = consulta.getCita().getMedico();
+
+        // 3. Crear cabecera de la receta
+        RecetaMedicaModel receta = new RecetaMedicaModel();
+        receta.setMedico(medico);
+        receta.setEstudiante(estudiante);
+        receta.setConsulta(consulta);
+        receta.setFechaEmision(LocalDate.now());
+        receta = recetaRepository.save(receta);
+
+        // 4. Reutilizamos método registrarDetalle para guardar cada medicamento
+        for (MedicamentoDTO medicamentoDTO : medicamentos) {
+            registrarDetalle(receta, medicamentoDTO);
+        }
+    }
 }

@@ -34,7 +34,7 @@ public class ExpedienteController {
     private final ExpedienteService expedienteService;
     private final EstudianteInformacionService informacionService;
 
-    @PreAuthorize("hasAnyAhutority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
+    @PreAuthorize("hasAnyAuthority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
     @PostMapping
     public ResponseEntity<ExpedienteModel> crearExpediente(@Valid @RequestBody ExpedienteDTO dto) {
         ExpedienteModel nuevoExpediente = expedienteService.registrarExpediente(dto);
@@ -75,7 +75,7 @@ public class ExpedienteController {
         }
     }
 
-    @PreAuthorize("hasAnyAhutority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
+    @PreAuthorize("hasAnyAuthority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
     @PatchMapping("/{idExpediente}/informacion")
     public ResponseEntity<InformacionResponseDTO> actualizarInformacion(
             @PathVariable UUID idExpediente,

@@ -59,7 +59,8 @@ class ConsultaServiceImplTest {
     @Mock private CitaRepository citaRepository;
     @Mock private EstudianteInformacionService informacionService;
     @Mock private RecetaRepository recetaRepository;
-    @Mock private EstadoCitasRepository estadoCitasRepository; 
+    @Mock private EstadoCitasRepository estadoCitasRepository;
+    @Mock private com.clinica.api.Services.ModuloMedicos.RecetaService recetaService;
 
     @InjectMocks
     private ConsultaServiceImpl consultaService;
@@ -98,7 +99,7 @@ class ConsultaServiceImplTest {
 
         EstadoCitasModel estadoAtendidaMock = new EstadoCitasModel();
         estadoAtendidaMock.setEstado("Atendida");
-        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Agendado"))
+        lenient().when(estadoCitasRepository.findByEstadoIgnoreCase("Atendida"))
                  .thenReturn(Optional.of(estadoAtendidaMock));
 
         when(consultaRepository.save(any(ConsultaModel.class)))
