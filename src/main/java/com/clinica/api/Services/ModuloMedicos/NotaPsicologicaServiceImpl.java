@@ -42,23 +42,28 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
     @Override
     @Transactional(readOnly = true)
     public List<NotaPsicologicaModel> consultarNotasSeguras(UUID idExpediente, String correoOperador) {
-        // 1. Identificar al usuario solicitante
+
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correoOperador)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
-                
+
         EmpleadoModel empleado = empleadoRepository.findByUsuario_Idusuario(usuario.getIdusuario())
                 .orElseThrow(() -> new EntityNotFoundException("El usuario no es un empleado"));
-                
-        MedicoModel medico = medicoRepository.findByEmpleado_Usuario_Idusuario(empleado.getIdempleado())
+
+        // FIX: se pasa usuario.getIdusuario() en lugar de empleado.getIdempleado()
+        MedicoModel medico = medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())
                 .orElseThrow(() -> new EntityNotFoundException("El empleado no está registrado como médico"));
 
-        // 2. Regla de Negocio: Si su especialidad es Psicología, ve todo.
-        if (medico.getEspecialidad().getNombreespecialidad().equalsIgnoreCase("Psicología")) {
+        // FIX: null check en especialidad antes de comparar
+        boolean esPsicologo = medico.getEspecialidad() != null &&
+                medico.getEspecialidad().getNombreespecialidad().equalsIgnoreCase("Psicología");
+
+        if (esPsicologo) {
             return notaPsicologicaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
         }
 
-        // 3. Regla de Privacidad: Si es otro médico, solo ve las compartidas explícitamente con él.
-        return notaPsicologicaRepository.findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico());
+        return notaPsicologicaRepository
+                .findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(
+                        idExpediente, medico.getIdmedico());
     }
 
     @Override
@@ -70,7 +75,7 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
 
         NotaPsicologicaModel nota = notaPsicologicaRepository.findById(dto.getIdNota())
                 .orElseThrow(() -> new EntityNotFoundException("Nota no encontrada"));
-                
+
         MedicoModel medicoDestino = medicoRepository.findById(dto.getIdMedicoDestino())
                 .orElseThrow(() -> new EntityNotFoundException("Médico destino no encontrado"));
 
@@ -83,28 +88,24 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
     @Override
     @Transactional
     public void registrarNota(NotaPsicologicaDTO dto, String correoOperador) {
-        
-        // 1. Validar la existencia de la cita
+
         CitaModel cita = citaRepository.findById(dto.getIdCita())
                 .orElseThrow(() -> new IllegalArgumentException("La cita médica indicada no existe."));
 
-        // 2. Validar la existencia del expediente
         ExpedienteModel expediente = expedienteRepository.findById(dto.getIdExpediente())
                 .orElseThrow(() -> new IllegalArgumentException("El expediente indicado no existe."));
 
-        // 3. Identificar al psicólogo usando el correo del token (Seguridad IDOR)
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correoOperador)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado en el sistema."));
-        
+
         MedicoModel psicologoAutor = medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())
                 .orElseThrow(() -> new IllegalArgumentException("El usuario autenticado no tiene un perfil de psicólogo asignado."));
 
-        // 4. Construir y guardar la nota
         NotaPsicologicaModel nuevaNota = new NotaPsicologicaModel();
         nuevaNota.setCita(cita);
         nuevaNota.setExpediente(expediente);
-        nuevaNota.setPsicologo(psicologoAutor); 
-        nuevaNota.setContenido(dto.getContenido()); 
+        nuevaNota.setPsicologo(psicologoAutor);
+        nuevaNota.setContenido(dto.getContenido());
         nuevaNota.setFecha(LocalDateTime.now());
 
         notaPsicologicaRepository.save(nuevaNota);

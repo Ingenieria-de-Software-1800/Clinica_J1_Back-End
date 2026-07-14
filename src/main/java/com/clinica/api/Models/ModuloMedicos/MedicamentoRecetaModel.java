@@ -32,7 +32,7 @@ public class MedicamentoRecetaModel {
     private UUID idMedicamentoReceta;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "idReceta", referencedColumnName = "idreceta", nullable = false)
+    @JoinColumn(name = "idreceta", referencedColumnName = "idreceta", nullable = false)
     private RecetaMedicaModel receta;
 
     @ManyToOne(fetch = FetchType.LAZY)

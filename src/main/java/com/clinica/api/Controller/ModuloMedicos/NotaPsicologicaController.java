@@ -52,7 +52,7 @@ public class NotaPsicologicaController {
      * Permite a un psicólogo compartir una nota específica con otro profesional.
      * Restringido: Solo el rol PSICOLOGO tiene permiso para autorizar el acceso a terceros.
      */
-    @PreAuthorize("hasAuthority('MEDICO')")
+    @PreAuthorize("hasAuthority('MEDICO', 'DOCTORES')")
     @PostMapping("/compartir")
     public ResponseEntity<String> compartirNota(@Valid @RequestBody CompartirNotaDTO dto) {
         psicologiaService.compartirNotaManualmente(dto);
@@ -62,7 +62,7 @@ public class NotaPsicologicaController {
     /**
      * Endpoint opcional para registrar una nueva nota (si fuera necesario para).
      */
-    @PreAuthorize("hasAuthority('MEDICO')")
+    @PreAuthorize("hasAuthority('MEDICO','DOCTORES')")
     @PostMapping("/notas")
     public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto, Authentication authentication) {
         // Extraemos el correo del psicólogo de su token de sesión

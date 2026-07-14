@@ -72,7 +72,7 @@ class NotaPsicologicaServiceImplTest {
         medico.setIdmedico(UUID.randomUUID());
         medico.setEspecialidad(especialidad);
         
-        when(medicoRepository.findByEmpleado_Usuario_Idusuario(empleado.getIdempleado())).thenReturn(Optional.of(medico));
+        when(medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())).thenReturn(Optional.of(medico));
 
         NotaPsicologicaModel notaCompartida = new NotaPsicologicaModel();
         when(notaRepository.findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico()))

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -44,14 +45,13 @@ public class NotaPsicologicaModel {
     @Column(name = "fecha", nullable = false)
     private LocalDateTime fecha;
 
-    @Column(name = "contenido", nullable = true, length= 300)
+    @Column(name = "contenido", nullable = true, length = 300)
     private String contenido;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "nota", fetch = FetchType.LAZY)
     List<NotaCompartidaModel> notasCompartidas;
 
-
-    //RELACION CON CITAS
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idcita", nullable = false)
     private CitaModel cita;
