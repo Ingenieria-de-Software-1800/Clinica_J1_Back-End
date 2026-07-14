@@ -13,7 +13,7 @@ import com.clinica.api.Services.ModuloExpedientes.EtsService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("api/ets")
+@RequestMapping("/api/ets")
 @RequiredArgsConstructor
 
 public class EtsController {

@@ -1,24 +1,22 @@
 package com.clinica.api.Models.ModuloMedicos;
 
 import java.time.LocalDate;
+import java.util.UUID;
+
+import com.clinica.api.Models.ModuloUsuarios.UnidadModel;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
-
-import jakarta.persistence.Table;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.UUID;
-
-import com.clinica.api.Models.ModuloUsuarios.UnidadModel;
 
 @Entity
 @Table(name = "medicamentos", schema = "medicamentos")
@@ -40,6 +38,6 @@ public class MedicamentoModel {
     @JoinColumn(name = "idunidad", referencedColumnName = "idunidad", nullable = true)
     private UnidadModel unidad;
     
-    @Column(name = "fechavencimiento", nullable = false)
+    @Column(name = "fechavencimiento", nullable = true)
     private LocalDate fechaVencimiento;
 }

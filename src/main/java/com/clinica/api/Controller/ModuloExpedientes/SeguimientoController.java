@@ -1,7 +1,7 @@
 package com.clinica.api.Controller.ModuloExpedientes;
-import java.util.UUID;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +30,7 @@ public class SeguimientoController {
 
     //PERMISOS DE AUTORIZACION
     //ENDPOINT PARA OBTENER LA BANDEJA DE SEGUIMIENTOS PENDIENTES
-    @PreAuthorize("hasAnyAutority('RECEPCIONISTA','MEDICO', 'ADMINISTRADOR')")
+    @PreAuthorize("hasAnyAhutority('RECEPCIONISTA','MEDICO', 'ADMINISTRADOR')")
     @GetMapping("/pendientes")
     public ResponseEntity<List<SeguimientoResponseDTO>> obtenerSeguimientosPendientes(){
         return ResponseEntity.ok(seguimientoService.obtenerSeguimientosPendientes());

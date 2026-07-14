@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,6 +34,7 @@ public class ExpedienteController {
     private final ExpedienteService expedienteService;
     private final EstudianteInformacionService informacionService;
 
+    @PreAuthorize("hasAnyAhutority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
     @PostMapping
     public ResponseEntity<ExpedienteModel> crearExpediente(@Valid @RequestBody ExpedienteDTO dto) {
         ExpedienteModel nuevoExpediente = expedienteService.registrarExpediente(dto);
@@ -51,6 +53,7 @@ public class ExpedienteController {
         return ResponseEntity.ok(expedientes);
     }
 
+    @PreAuthorize("hasAnyAuthority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
     @PatchMapping("/{idExpediente}/tipo-sangre")
     public ResponseEntity<?> actualizarTipoSangre(
             @PathVariable UUID idExpediente,
@@ -72,6 +75,7 @@ public class ExpedienteController {
         }
     }
 
+    @PreAuthorize("hasAnyAhutority('MEDICO', 'ADMINISTRADOR', 'DOCTORES')")
     @PatchMapping("/{idExpediente}/informacion")
     public ResponseEntity<InformacionResponseDTO> actualizarInformacion(
             @PathVariable UUID idExpediente,
