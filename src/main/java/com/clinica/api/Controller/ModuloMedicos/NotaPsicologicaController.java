@@ -62,7 +62,7 @@ public class NotaPsicologicaController {
     /**
      * Endpoint opcional para registrar una nueva nota (si fuera necesario para).
      */
-    @PreAuthorize("hasAuthority('MEDICO','DOCTORES')")
+    @PreAuthorize("hasAnyAuthority('MEDICO','DOCTORES')")
     @PostMapping("/notas")
     public ResponseEntity<String> crearNota(@Valid @RequestBody NotaPsicologicaDTO dto, Authentication authentication) {
         // Extraemos el correo del psicólogo de su token de sesión

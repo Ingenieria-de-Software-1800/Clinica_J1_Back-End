@@ -1,14 +1,11 @@
 package com.clinica.api.Models.ModuloMedicos;
 
 import java.time.LocalDate;
-
+import java.util.List;
 import java.util.UUID;
 
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
-
-import java.util.List;
-
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -57,7 +54,7 @@ public class RecetaMedicaModel {
     @Column(name = "fechaemision", nullable = false)
     private LocalDate fechaEmision;
 
-@OneToMany(mappedBy = "receta", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @OneToMany(mappedBy = "receta", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<MedicamentoRecetaModel> detallesReceta;
 
 
