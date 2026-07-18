@@ -34,8 +34,11 @@ public class WebSecurityConfig {
             
             .authorizeHttpRequests(auth -> auth
                 // Rutas públicas y CORS Preflight
-                .requestMatchers("/api/auth/**", "/api/usuarios/registro").permitAll() 
+                .requestMatchers("/api/auth/**", "/api/usuarios/registro").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // Swagger UI — solo accesible en dev (deshabilitado en prod via properties)
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 
                 // Rutas protegidas por rol de Administrador
                 .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")
