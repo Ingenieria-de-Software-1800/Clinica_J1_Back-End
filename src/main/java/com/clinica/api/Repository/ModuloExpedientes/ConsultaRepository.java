@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
@@ -20,4 +22,7 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
 
     List<ConsultaModel> findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc(String estado);
 
+    // Agrupa por el campo (ej. General, Odontología) para un mes y año específico
+    @Query("SELECT c.campo, COUNT(c) FROM ConsultaModel c WHERE EXTRACT(MONTH FROM c.fecha) = :mes AND EXTRACT(YEAR FROM c.fecha) = :anio GROUP BY c.campo")
+    List<Object[]> contarConsultasPorCampoYMes(@Param("mes") int mes, @Param("anio") int anio);
 }
