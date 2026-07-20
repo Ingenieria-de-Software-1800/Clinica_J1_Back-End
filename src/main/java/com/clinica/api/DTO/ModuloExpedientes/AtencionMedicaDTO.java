@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -27,6 +28,11 @@ public class AtencionMedicaDTO {
     private UUID idCita;
 
     @NotBlank(message = "El área/campo de atención es obligatorio.")
+    //RECORDAR MODIFICAR EL FRONT
+    @Pattern(
+        regexp = "^(General|Odontología|Nutrición|Terapia Funcional|Psicología)$", 
+        message = "El área indicada no es válida. Opciones permitidas: General, Odontología, Nutrición, Terapia Funcional."
+    )
     private String campo;
 
     @NotBlank(message = "Debe registrar los síntomas del paciente.")
