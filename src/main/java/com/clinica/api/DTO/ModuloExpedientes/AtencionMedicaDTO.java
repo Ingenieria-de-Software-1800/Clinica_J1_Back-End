@@ -30,7 +30,7 @@ public class AtencionMedicaDTO {
     @NotBlank(message = "El área/campo de atención es obligatorio.")
     //RECORDAR MODIFICAR EL FRONT
     @Pattern(
-        regexp = "^(General|Odontología|Nutrición|Terapia Funcional|Psicología)$", 
+        regexp = "^(Medicina General|Odontología|Nutrición|Terapia Funcional|Psicología)$", 
         message = "El área indicada no es válida. Opciones permitidas: General, Odontología, Nutrición, Terapia Funcional."
     )
     private String campo;

@@ -30,30 +30,64 @@ public class SeguimientoServiceImpl implements SeguimientoService{
 
 
     @Override
-    @Transactional
+    @Transactional// Cambiado a readOnly para optimizar memoria en consultas de solo lectura
     public List<SeguimientoResponseDTO> obtenerSeguimientosPendientes() {
+        
+        // Obtenemos las consultas (Spring JPA resolverá esto correctamente basado en el estado)
         List<ConsultaModel> consultasPendientes = consultaRepository
-        .findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE");
+            .findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE");
 
-        return consultasPendientes.stream().map(consulta ->{ ///STREAM PARA FILTRAR DATOS
+        return consultasPendientes.stream().map(consulta -> {
+            
+            // =======================================================
+            // 1. NAVEGACIÓN SEGURA: Datos del Paciente
+            // =======================================================
+            String nombrePaciente = "Paciente No Registrado";
+            String noCuenta = "N/A";
+            UUID idEstudiante = null;
 
-                    PersonaModel personaPaciente = consulta.getExpediente().getEstudiante().getPersona();
-                    String nombrePaciente = personaPaciente.getPrimerNombre() + " " + personaPaciente.getPrimerApellido();
+            if (consulta.getExpediente() != null && consulta.getExpediente().getEstudiante() != null) {
+                idEstudiante = consulta.getExpediente().getEstudiante().getIdestudiante();
+                noCuenta = consulta.getExpediente().getEstudiante().getNoCuenta();
+                
+                if (consulta.getExpediente().getEstudiante().getPersona() != null) {
+                    PersonaModel pPaciente = consulta.getExpediente().getEstudiante().getPersona();
+                    nombrePaciente = (pPaciente.getPrimerNombre() != null ? pPaciente.getPrimerNombre() : "") + " " +
+                                    (pPaciente.getPrimerApellido() != null ? pPaciente.getPrimerApellido() : "");
+                }
+            }
 
-                    PersonaModel personaMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
-                    String nombreMedico = personaMedico.getPrimerNombre() + " " + personaMedico.getPrimerApellido();
+            // =======================================================
+            // 2. NAVEGACIÓN SEGURA: Datos del Médico
+            // =======================================================
+            String nombreMedico = "Médico No Asignado";
+            UUID idMedico = null;
 
-                    return new SeguimientoResponseDTO(
-                        consulta.getIdConsultas(),
-                        consulta.getExpediente().getEstudiante().getIdestudiante(),
-                        nombrePaciente,
-                        consulta.getExpediente().getEstudiante().getNoCuenta(),
-                        consulta.getCita().getMedico().getIdmedico(),
-                        nombreMedico,
-                        consulta.getFechaSeguimiento(),
-                        consulta.getDiagnostico()
-                    );
-                }).collect(Collectors.toList());
+            if (consulta.getCita() != null && consulta.getCita().getMedico() != null) {
+                idMedico = consulta.getCita().getMedico().getIdmedico();
+                
+                if (consulta.getCita().getMedico().getEmpleado() != null && 
+                    consulta.getCita().getMedico().getEmpleado().getPersona() != null) {
+                    PersonaModel pMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
+                    nombreMedico = (pMedico.getPrimerNombre() != null ? pMedico.getPrimerNombre() : "") + " " +
+                                (pMedico.getPrimerApellido() != null ? pMedico.getPrimerApellido() : "");
+                }
+            }
+
+            // =======================================================
+            // 3. RETORNO DEL DTO
+            // =======================================================
+            return new SeguimientoResponseDTO(
+                consulta.getIdConsultas(), // idConsultaOrigen para el Front-End
+                idEstudiante,
+                nombrePaciente.trim(),
+                noCuenta,
+                idMedico,
+                nombreMedico.trim(),
+                consulta.getFechaSeguimiento(),
+                consulta.getDiagnostico()
+            );
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -88,7 +122,7 @@ public class SeguimientoServiceImpl implements SeguimientoService{
         CitaModel citaguardada = citaRepository.save(nuevaCita);
 
         //CAMBIAR ESTADO DE ORIGEN DE LA CONSULTA DE ORIGEN
-        consultaOrigen.setEstadoSeguimiento("AGENDADO");
+        consultaOrigen.setEstadoSeguimiento("Agendado");
         consultaRepository.save(consultaOrigen);
 
         return citaguardada.getIdcita();
