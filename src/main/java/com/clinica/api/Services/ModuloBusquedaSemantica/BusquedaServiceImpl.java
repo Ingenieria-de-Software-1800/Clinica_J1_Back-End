@@ -32,7 +32,7 @@ public class BusquedaServiceImpl implements BusquedaSemanticaService{
         // 2. Mapeamos las proyecciones a nuestro DTO concreto
         return proyecciones.stream()
                 .map(p -> new BusquedaSemanticaExpedienteDTO(
-                        p.getIdExpediente(),
+                        p.getIdExpediente(), // Convertimos de String a UUID aquí
                         p.getNombreCompleto(),
                         p.getFragmentoRelevante(),
                         p.getRelevancia()

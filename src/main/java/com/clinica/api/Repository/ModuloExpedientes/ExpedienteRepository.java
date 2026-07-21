@@ -27,33 +27,32 @@ public interface ExpedienteRepository extends JpaRepository<ExpedienteModel, UUI
     @Query(value = """
         WITH Coincidencias AS (
             SELECT 
-                e.idexpediente AS idExpediente,
-                p.primernombre || ' ' || p.primerapellido AS nombreCompleto,
-                -- Muestra en la tarjeta el texto donde hubo coincidencia (prioridad a diagnóstico, luego síntomas, luego alergias)
-                COALESCE(c.diagnostico, c.sintomas, e.alergias) AS fragmentoRelevante,
-                ts_rank(
-                    setweight(to_tsvector('spanish', COALESCE(c.diagnostico, '') || ' ' || COALESCE(c.sintomas, '')), 'A') || 
+                e.idexpediente AS "idExpediente", -- Sin CAST, Postgres lo envía como UUID
+                CAST(p.primernombre || ' ' || p.primerapellido AS VARCHAR) AS "nombreCompleto",
+                CAST(COALESCE(c.diagnostico, e.alergias) AS VARCHAR) AS "fragmentoRelevante",
+                -- Forzamos a que el ranking sea Double para coincidir con la interfaz
+                CAST(ts_rank(
+                    setweight(to_tsvector('spanish', COALESCE(c.diagnostico, '')), 'A') || 
                     setweight(to_tsvector('spanish', COALESCE(e.alergias, '')), 'B'), 
                     plainto_tsquery('spanish', :texto)
-                ) AS relevancia
+                ) AS double precision) AS "relevancia"
             FROM expedientes.expedientes e
             JOIN estudiantes.estudiantes est ON e.idestudiante = est.idestudiante
             JOIN personas.personas p ON est.idpersona = p.idpersona
             LEFT JOIN expedientes.consultas c ON e.idexpediente = c.idexpediente
             WHERE 
-                to_tsvector('spanish', COALESCE(c.diagnostico, '') || ' ' || COALESCE(c.sintomas, '')) @@ plainto_tsquery('spanish', :texto)
+                to_tsvector('spanish', COALESCE(c.diagnostico, '')) @@ plainto_tsquery('spanish', :texto)
                 OR 
                 to_tsvector('spanish', COALESCE(e.alergias, '')) @@ plainto_tsquery('spanish', :texto)
         ),
         UnicosPorPaciente AS (
-            -- Nos quedamos con la mejor coincidencia por paciente para evitar que salga 5 veces si vino 5 veces por "asma"
-            SELECT DISTINCT ON (idExpediente) *
+            SELECT DISTINCT ON ("idExpediente") *
             FROM Coincidencias
-            ORDER BY idExpediente, relevancia DESC
+            ORDER BY "idExpediente", "relevancia" DESC
         )
         SELECT * 
         FROM UnicosPorPaciente 
-        ORDER BY relevancia DESC 
+        ORDER BY "relevancia" DESC 
         LIMIT 20
     """, nativeQuery = true)
     List<BusquedaSemanticaExpedienteDTO> buscarPorTextoLibreSemantico(@Param("texto") String texto);
