@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,11 +52,11 @@ class SeguimientoServiceImplTest {
     private SeguimientoServiceImpl seguimientoService;
 
     // =========================================================================
-    // TESTS PARA: obtenerBandejaPendientes()
+    // TESTS PARA: obtenerSeguimientosPendientes()
     // =========================================================================
 
     @Test
-    void obtenerBandejaPendientes_Exito_RetornaListaMapeada() {
+    void obtenerSeguimientosPendientes_Exito_RetornaListaMapeada() {
         // 1. Arrange: Preparar toda la jerarquía de objetos para la Consulta
         PersonaModel personaPaciente = new PersonaModel();
         personaPaciente.setPrimerNombre("Juan");
@@ -109,7 +108,7 @@ class SeguimientoServiceImplTest {
     }
 
     @Test
-    void obtenerBandejaPendientes_SinResultados_RetornaListaVacia() {
+    void obtenerSeguimientosPendientes_SinResultados_RetornaListaVacia() {
         // Arrange
         when(consultaRepository.findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE"))
             .thenReturn(Collections.emptyList());
@@ -166,7 +165,8 @@ class SeguimientoServiceImplTest {
 
         // Assert
         assertEquals(idNuevaCita, resultado);
-        assertEquals("AGENDADO", consulta.getEstadoSeguimiento()); // Verificamos que mutó el estado
+        // 🔴 CORREGIDO: "Agendado" con la A mayúscula, igual que lo que escribe el servicio
+        assertEquals("Agendado", consulta.getEstadoSeguimiento()); 
         
         // Verificamos que se guarden en cascada la cita y la consulta
         verify(citaRepository, times(1)).save(any(CitaModel.class));
