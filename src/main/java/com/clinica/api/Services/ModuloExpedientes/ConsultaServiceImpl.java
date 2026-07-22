@@ -82,7 +82,18 @@ public class ConsultaServiceImpl implements ConsultaService {
         );
         nuevaConsulta.setDiagnostico(notaClinica);
         nuevaConsulta.setFecha(LocalDate.now());
+        
 
+        //=============
+        //REQUIERE SEGUIMIENTO
+        nuevaConsulta.setRequireSeguimiento(dto.getRequiereSeguimiento() != null ? dto.getRequiereSeguimiento() : false);
+
+        if (Boolean.TRUE.equals(dto.getRequiereSeguimiento())) {
+            nuevaConsulta.setFechaSeguimiento(dto.getFechaSeguimiento());
+            // El médico solo lo deja PENDIENTE. No crea horas, no crea citas.
+            nuevaConsulta.setEstadoSeguimiento("PENDIENTE");
+        }
+            //================================================================
         // ==========================================================
         // 4. Guardar Consulta
         // ==========================================================

@@ -113,7 +113,8 @@ public class UsuarioServiceImpl implements UsuarioService {
 
             com.clinica.api.DTO.ModuloExpedientes.ExpedienteDTO expDto = new com.clinica.api.DTO.ModuloExpedientes.ExpedienteDTO();
             expDto.setIdEstudiante(estudianteGuardado.getIdestudiante());
-            expDto.setIdTipoSangre(dto.getIdTipoSangre()); // Puede ir nulo, el ExpedienteService ya está listo para tolerarlo
+            expDto.setIdTipoSangre(dto.getIdTipoSangre());// Puede ir nulo, el ExpedienteService ya está listo para tolerarlo
+            expDto.setAlergias(dto.getAlergias()); //MODIFICACION SOLICITADA PARA QUE SE RECIBAN ALERGIAS
             
             expedienteService.registrarExpediente(expDto);
 
