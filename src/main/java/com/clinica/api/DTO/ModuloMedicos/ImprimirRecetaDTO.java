@@ -28,6 +28,7 @@ public class ImprimirRecetaDTO {
     private LocalDate fechaEmision;
 
     private boolean tieneReceta;
+    private String notaClinica;
 
     private List<ImprimirMedicamentosDTO> medicamentos;
     
@@ -38,5 +39,6 @@ public class ImprimirRecetaDTO {
         private String nombre;
         private BigDecimal cantidad;
         private String unidad;
+        private String dosis;
     }
 }
