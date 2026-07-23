@@ -12,7 +12,7 @@ import com.clinica.api.DTO.ModuloMedicos.RecetaResponseDTO;
 public interface RecetaService {
     RecetaResponseDTO crearReceta(UUID idConsulta, RecetaDTO dto,String correoMedico);
 
-    ImprimirRecetaDTO imprimirReceta(UUID idConsulta);
+    ImprimirRecetaDTO imprimirReceta(UUID idReceta);
 
     void generarRecetaInterna(UUID idConsulta, List<MedicamentoDTO> medicamentos);
 

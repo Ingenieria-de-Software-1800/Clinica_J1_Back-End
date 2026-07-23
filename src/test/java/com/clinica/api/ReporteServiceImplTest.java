@@ -1,17 +1,17 @@
 package com.clinica.api;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import org.junit.jupiter.api.DisplayName;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.ModuloReportes.ReporteAreaDTO;
@@ -20,7 +20,7 @@ import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
 import com.clinica.api.Services.ModuloReportes.ReporteServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
-public class ReporteServiceImplTest {
+class ReporteServiceImplTest {
 
     @Mock
     private ConsultaRepository consultaRepository;
@@ -29,77 +29,83 @@ public class ReporteServiceImplTest {
     private ReporteServiceImpl reporteService;
 
     @Test
-    @DisplayName("Debe agrupar las consultas y calcular el total correctamente cuando existen datos")
-    void generarReporteMensual_ConDatos_CalculaCorrectamente() {
-        // 1. Arrange (Preparar los datos simulados que devolvería la BD)
-        int mes = 7;
+    void generarReporteMensual_ConDatosEnLasTresAreas_CalculaTotalesCorrectamente() {
+        int mes = 6;
         int anio = 2026;
-        
-        List<Object[]> datosSimulados = new ArrayList<>();
-        // Recordar: [0] es el nombre del campo, [1] es la cantidad (Long)
-        datosSimulados.add(new Object[]{"General", 15L});
-        datosSimulados.add(new Object[]{"Odontología", 8L});
-        datosSimulados.add(new Object[]{"Psicología", 5L});
-        // Simulamos un error de tipeo que el sistema debería ignorar o manejar (opcional)
-        datosSimulados.add(new Object[]{"Nutrición", 2L}); 
 
-        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(datosSimulados);
+        List<Object[]> filas = List.of(
+                new Object[] { "Médica (General)", 5L },
+                new Object[] { "Odontologica", 3L },
+                new Object[] { "Psicologica", 2L });
 
-        // 2. Act (Ejecutar el método a probar)
-        ReporteMensualResponseDTO resultado = reporteService.generarReporteMensual(mes, anio);
+        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(filas);
 
-        // 3. Assert (Verificar que las matemáticas y el mapeo son exactos)
-        assertNotNull(resultado);
-        assertEquals(mes, resultado.getMes());
-        assertEquals(anio, resultado.getAnio());
-        
-        // Verifica que se haya calculado el gran total (15 + 8 + 5 = 28. Nutrición no lo sumamos en nuestra lógica actual)
-        assertEquals(28L, resultado.getTotalConsultas()); 
-        
-        // Verifica que el mapa devolvió exactamente las 3 áreas requeridas
-        assertEquals(3, resultado.getDetallesPorArea().size());
+        ReporteMensualResponseDTO reporte = reporteService.generarReporteMensual(mes, anio);
 
-        // Extraer los valores para afirmar individualmente
-        Long totalMedica = buscarValorPorArea(resultado.getDetallesPorArea(), "Médica (General)");
-        Long totalOdonto = buscarValorPorArea(resultado.getDetallesPorArea(), "Odontológica");
-        Long totalPsico = buscarValorPorArea(resultado.getDetallesPorArea(), "Psicológica");
+        assertNotNull(reporte);
+        assertEquals(mes, reporte.getMes());
+        assertEquals(anio, reporte.getAnio());
+        assertEquals(10L, reporte.getTotalConsultas());
+        assertEquals(3, reporte.getDetallesPorArea().size());
 
-        assertEquals(15L, totalMedica);
-        assertEquals(8L, totalOdonto);
-        assertEquals(5L, totalPsico);
+        ReporteAreaDTO areaGeneral = reporte.getDetallesPorArea().get(0);
+        assertEquals("Médica (General)", areaGeneral.getArea());
+        assertEquals(5L, areaGeneral.getCantidad());
 
-        // Verifica que el repositorio fue llamado exactamente una vez con esos parámetros
         verify(consultaRepository).contarConsultasPorCampoYMes(mes, anio);
     }
 
     @Test
-    @DisplayName("Criterio de Aceptación: Debe devolver áreas en CERO cuando no hay registros en el mes")
-    void generarReporteMensual_SinDatos_DevuelveCeros() {
-        // 1. Arrange (Simulamos un mes sin consultas)
-        int mes = 12;
+    void generarReporteMensual_SinConsultasEnElMes_DevuelveLasTresAreasEnCero() {
+        int mes = 1;
         int anio = 2026;
-        
-        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(new ArrayList<>());
 
-        // 2. Act
-        ReporteMensualResponseDTO resultado = reporteService.generarReporteMensual(mes, anio);
+        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(List.of());
 
-        // 3. Assert (Debe cumplir el Criterio de Aceptación de la HU-35 al pie de la letra)
-        assertNotNull(resultado);
-        assertEquals(0L, resultado.getTotalConsultas()); // Gran total debe ser 0
-        assertEquals(3, resultado.getDetallesPorArea().size()); // Las áreas no deben omitirse
-        
-        for (ReporteAreaDTO area : resultado.getDetallesPorArea()) {
-            assertEquals(0L, area.getCantidad(), "El área " + area.getArea() + " no está en cero.");
-        }
+        ReporteMensualResponseDTO reporte = reporteService.generarReporteMensual(mes, anio);
+
+        assertEquals(0L, reporte.getTotalConsultas());
+        assertEquals(3, reporte.getDetallesPorArea().size());
+        reporte.getDetallesPorArea().forEach(area -> assertEquals(0L, area.getCantidad()));
     }
 
-    // Método auxiliar (Helper) para buscar en la lista dentro de los tests
-    private Long buscarValorPorArea(List<ReporteAreaDTO> lista, String nombreArea) {
-        return lista.stream()
-                .filter(dto -> dto.getArea().equals(nombreArea))
-                .findFirst()
-                .map(ReporteAreaDTO::getCantidad)
-                .orElse(-1L); // Devuelve -1 si no la encuentra, haciendo fallar el test
+    @Test
+    void generarReporteMensual_CampoEnMinusculasOMayusculas_SeAgrupaIgual() {
+        int mes = 3;
+        int anio = 2026;
+
+        List<Object[]> filas = List.of(
+                new Object[] { "medicina general", 4L },
+                new Object[] { "ODONTOLOGICA", 1L });
+
+        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(filas);
+
+        ReporteMensualResponseDTO reporte = reporteService.generarReporteMensual(mes, anio);
+
+        ReporteAreaDTO general = reporte.getDetallesPorArea().stream()
+                .filter(a -> a.getArea().equals("Médica (General)"))
+                .findFirst().orElseThrow();
+        ReporteAreaDTO odontologia = reporte.getDetallesPorArea().stream()
+                .filter(a -> a.getArea().equals("Odontológica"))
+                .findFirst().orElseThrow();
+
+        assertEquals(4L, general.getCantidad());
+        assertEquals(1L, odontologia.getCantidad());
+        assertEquals(5L, reporte.getTotalConsultas());
+    }
+
+    @Test
+    void generarReporteMensual_CampoDesconocido_NoSeContabilizaEnNingunArea() {
+        int mes = 8;
+        int anio = 2026;
+
+        List<Object[]> filas = List.<Object[]>of(new Object[] { "Nutrición", 7L });
+
+        when(consultaRepository.contarConsultasPorCampoYMes(mes, anio)).thenReturn(filas);
+
+        ReporteMensualResponseDTO reporte = reporteService.generarReporteMensual(mes, anio);
+
+        assertEquals(0L, reporte.getTotalConsultas());
+        reporte.getDetallesPorArea().forEach(area -> assertEquals(0L, area.getCantidad()));
     }
 }

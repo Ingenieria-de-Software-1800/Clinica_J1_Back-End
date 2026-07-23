@@ -29,7 +29,6 @@ import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloExpedientes.EstudiantesModel;
-import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
 import com.clinica.api.Models.ModuloMedicos.MedicamentoModel;
 import com.clinica.api.Models.ModuloMedicos.MedicamentoRecetaModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
@@ -281,7 +280,7 @@ class RecetaServiceImplTest {
     // PRUEBAS DE IMPRESION DE RECETA
     // ==========================================
 
-    private ConsultaModel consultaCompleta(UUID idConsulta) {
+    private RecetaMedicaModel recetaCompleta(UUID idReceta, UUID idConsulta, List<MedicamentoRecetaModel> detalles) {
         PersonaModel personaPaciente = new PersonaModel();
         personaPaciente.setPrimerNombre("Ana");
         personaPaciente.setPrimerApellido("Martinez");
@@ -289,9 +288,6 @@ class RecetaServiceImplTest {
         EstudiantesModel estudiante = new EstudiantesModel();
         estudiante.setPersona(personaPaciente);
         estudiante.setNoCuenta("20211000123");
-
-        ExpedienteModel expediente = new ExpedienteModel();
-        expediente.setEstudiante(estudiante);
 
         PersonaModel personaMedico = new PersonaModel();
         personaMedico.setPrimerNombre("Carlos");
@@ -307,32 +303,36 @@ class RecetaServiceImplTest {
         medico.setEmpleado(empleado);
         medico.setEspecialidad(especialidad);
 
-        CitaModel cita = new CitaModel();
-        cita.setMedico(medico);
-
         ConsultaModel consulta = new ConsultaModel();
         consulta.setIdConsultas(idConsulta);
-        consulta.setExpediente(expediente);
-        consulta.setCita(cita);
         consulta.setFecha(LocalDate.of(2026, 6, 1));
-        return consulta;
+        consulta.setDiagnostico("Faringitis aguda");
+
+        RecetaMedicaModel receta = new RecetaMedicaModel();
+        receta.setIdReceta(idReceta);
+        receta.setEstudiante(estudiante);
+        receta.setMedico(medico);
+        receta.setConsulta(consulta);
+        receta.setFechaEmision(LocalDate.of(2026, 6, 1));
+        receta.setDetallesReceta(detalles);
+        return receta;
     }
 
     @Test
-    void imprimirReceta_ConsultaNoExiste_LanzaResourceNotFound() {
-        UUID idConsulta = UUID.randomUUID();
-        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.empty());
+    void imprimirReceta_RecetaNoExiste_LanzaResourceNotFound() {
+        UUID idReceta = UUID.randomUUID();
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
-                () -> recetaService.imprimirReceta(idConsulta));
+                () -> recetaService.imprimirReceta(idReceta));
 
-        verify(recetaRepository, never()).findByConsulta_IdConsultas(any());
+        verify(consultaRepository, never()).findById(any());
     }
 
     @Test
     void imprimirReceta_ConRecetaYMedicamentos_RetornaDatosCompletos() {
+        UUID idReceta = UUID.randomUUID();
         UUID idConsulta = UUID.randomUUID();
-        ConsultaModel consulta = consultaCompleta(idConsulta);
 
         UnidadModel unidadMg = new UnidadModel();
         unidadMg.setUnidad("Miligramos (mg)");
@@ -354,36 +354,36 @@ class RecetaServiceImplTest {
         detalle2.setCantidad(new BigDecimal("6.00"));
         detalle2.setDosis("1 cada 12 horas");
 
-        RecetaMedicaModel receta = new RecetaMedicaModel();
-        receta.setDetallesReceta(List.of(detalle1, detalle2));
+        RecetaMedicaModel receta = recetaCompleta(idReceta, idConsulta, List.of(detalle1, detalle2));
 
-        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
-        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(List.of(receta));
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.of(receta));
 
-        ImprimirRecetaDTO documento = recetaService.imprimirReceta(idConsulta);
+        ImprimirRecetaDTO documento = recetaService.imprimirReceta(idReceta);
 
         assertNotNull(documento);
         assertEquals("Ana Martinez", documento.getNombrePaciente());
         assertEquals("20211000123", documento.getNoCuentaPaciente());
         assertEquals("Carlos Rodriguez", documento.getNombreMedico());
         assertEquals("Medicina General", documento.getEspecialidadMedico());
+        assertEquals("Faringitis aguda", documento.getNotaClinica());
         assertTrue(documento.isTieneReceta());
         assertEquals(2, documento.getMedicamentos().size());
         assertEquals("Amoxicilina 500mg", documento.getMedicamentos().get(0).getNombre());
         assertEquals("Miligramos (mg)", documento.getMedicamentos().get(0).getUnidad());
+        assertEquals("1 cada 8 horas", documento.getMedicamentos().get(0).getDosis());
         assertEquals("Ibuprofeno 400mg", documento.getMedicamentos().get(1).getNombre());
         assertNull(documento.getMedicamentos().get(1).getUnidad());
     }
 
     @Test
-    void imprimirReceta_SinReceta_TieneRecetaFalseYListaVacia() {
+    void imprimirReceta_SinDetallesDeMedicamentos_TieneRecetaFalseYListaVacia() {
+        UUID idReceta = UUID.randomUUID();
         UUID idConsulta = UUID.randomUUID();
-        ConsultaModel consulta = consultaCompleta(idConsulta);
 
-        when(consultaRepository.findById(idConsulta)).thenReturn(Optional.of(consulta));
-        when(recetaRepository.findByConsulta_IdConsultas(idConsulta)).thenReturn(Collections.emptyList());
+        RecetaMedicaModel receta = recetaCompleta(idReceta, idConsulta, Collections.emptyList());
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.of(receta));
 
-        ImprimirRecetaDTO documento = recetaService.imprimirReceta(idConsulta);
+        ImprimirRecetaDTO documento = recetaService.imprimirReceta(idReceta);
 
         assertFalse(documento.isTieneReceta());
         assertTrue(documento.getMedicamentos().isEmpty());
