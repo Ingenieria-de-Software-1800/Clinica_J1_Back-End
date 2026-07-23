@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,12 +23,14 @@ import com.clinica.api.DTO.ModuloMedicos.AgendaDiariaDTO;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Services.ModuloCitas.CitaService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/citas")
 @RequiredArgsConstructor
+@Tag(name = "Modulo Citas", description = "Gestión de Citas y agenda de medicos.")
 public class CitaController {
 
     private final CitaService citaService;
