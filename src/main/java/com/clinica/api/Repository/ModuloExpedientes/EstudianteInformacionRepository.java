@@ -14,4 +14,6 @@ public interface EstudianteInformacionRepository extends JpaRepository<Estudiant
     // Busca si el estudiante ya tiene sus datos físicos registrados
     Optional<EstudianteInformacionModel> findByEstudiante_Idestudiante(UUID idEstudiante);
 
+    
+
 }
