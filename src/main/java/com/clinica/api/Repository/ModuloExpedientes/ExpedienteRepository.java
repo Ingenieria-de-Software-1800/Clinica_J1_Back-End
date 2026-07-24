@@ -56,5 +56,7 @@ public interface ExpedienteRepository extends JpaRepository<ExpedienteModel, UUI
         LIMIT 20
     """, nativeQuery = true)
     List<BusquedaSemanticaExpedienteDTO> buscarPorTextoLibreSemantico(@Param("texto") String texto);
+
+    ExpedienteModel findByEstudiante_Idestudiante(UUID idEstudiante);
 }
 
