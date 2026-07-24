@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaDTO;
+import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaResponseDTO;
 import com.clinica.api.DTO.ModuloMedicos.CompartirNotaDTO;
-import com.clinica.api.Models.ModuloMedicos.NotaPsicologicaModel;
 import com.clinica.api.Services.ModuloMedicos.NotaPsicologicaService;
 
 import jakarta.validation.Valid;
@@ -36,14 +36,15 @@ public class NotaPsicologicaController {
      */
     @PreAuthorize("hasAnyAuthority('PSICOLOGO', 'DOCTORES', 'MEDICO')")
     @GetMapping("/expediente/{idExpediente}")
-    public ResponseEntity<List<NotaPsicologicaModel>> obtenerNotas(
+    public ResponseEntity<List<NotaPsicologicaResponseDTO>> obtenerNotas( // CAMBIO AQUÍ
             @PathVariable UUID idExpediente,
             Authentication authentication) {
         
         // Obtenemos el correo del token JWT para identificar al profesional
         String correoOperador = authentication.getName();
         
-        List<NotaPsicologicaModel> notas = psicologiaService.consultarNotasSeguras(idExpediente, correoOperador);
+        // CAMBIO AQUÍ: La variable ahora recibe el DTO
+        List<NotaPsicologicaResponseDTO> notas = psicologiaService.consultarNotasSeguras(idExpediente, correoOperador);
         
         return ResponseEntity.ok(notas);
     }

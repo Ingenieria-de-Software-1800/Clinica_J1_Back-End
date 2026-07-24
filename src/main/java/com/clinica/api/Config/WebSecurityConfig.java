@@ -41,7 +41,7 @@ public class WebSecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 
                 // Rutas protegidas por rol de Administrador
-                .requestMatchers("/api/admin/**").hasAnyAuthority("ADMINISTRADOR")
+                .requestMatchers("/api/admin/**", "/api/reportes/**", "/api/auditoria/**").hasAnyAuthority("ADMINISTRADOR")
 
                 // HU-37: "Mis Citas" es un listado personal — exclusivo del rol ESTUDIANTES
                 .requestMatchers(HttpMethod.GET, "/api/citas/estudiante/**").hasAuthority("ESTUDIANTES")

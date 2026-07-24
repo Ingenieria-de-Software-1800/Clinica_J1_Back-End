@@ -20,11 +20,11 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaDTO;
+import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaResponseDTO;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Models.ModuloMedicos.NotaPsicologicaModel;
-import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
 import com.clinica.api.Models.ModuloUsuarios.EspecialidadModel;
 import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
@@ -60,10 +60,8 @@ class NotaPsicologicaServiceImplTest {
         
         when(usuarioRepository.findByCorreoInstitucional(correo)).thenReturn(Optional.of(usuario));
 
-        
-        EmpleadoModel empleado = new EmpleadoModel();
-        empleado.setIdempleado(UUID.randomUUID());
-        when(empleadoRepository.findByUsuario_Idusuario(usuario.getIdusuario())).thenReturn(Optional.of(empleado));
+        // NOTA: Se eliminó el mock de empleadoRepository porque la refactorización 
+        // del servicio ya no lo utiliza, evitando el error de UnnecessaryStubbingException.
 
         EspecialidadModel especialidad = new EspecialidadModel();
         especialidad.setNombreespecialidad("Odontología");
@@ -75,21 +73,31 @@ class NotaPsicologicaServiceImplTest {
         when(medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())).thenReturn(Optional.of(medico));
 
         NotaPsicologicaModel notaCompartida = new NotaPsicologicaModel();
+        notaCompartida.setIdNota(UUID.randomUUID());
+        notaCompartida.setContenido("Paciente con bruxismo por estrés.");
+        // No le asignamos psicólogo autor para probar la regla de "Psicólogo No Registrado"
+        
         when(notaRepository.findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico()))
             .thenReturn(List.of(notaCompartida));
 
         // Act
-        List<NotaPsicologicaModel> resultado = psicologiaService.consultarNotasSeguras(idExpediente, correo);
+        // CAMBIO: Ahora recibe una lista de NotaPsicologicaResponseDTO
+        List<NotaPsicologicaResponseDTO> resultado = psicologiaService.consultarNotasSeguras(idExpediente, correo);
 
         // Assert
         assertNotNull(resultado);
         assertEquals(1, resultado.size());
+        
+        // Verificamos que el mapeo al DTO haya funcionado correctamente
+        assertEquals("Paciente con bruxismo por estrés.", resultado.get(0).getContenido());
+        assertEquals("Psicólogo No Registrado", resultado.get(0).getNombrePsicologo());
+        
         verify(notaRepository, never()).findByExpediente_IdexpedienteOrderByFechaDesc(any());
         verify(notaRepository, times(1)).findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(idExpediente, medico.getIdmedico());
     }
 
     // ==========================================
-    // NUEVOS TESTS PARA LA CREACIÓN DE NOTAS
+    // TESTS PARA LA CREACIÓN DE NOTAS
     // ==========================================
 
     @Test

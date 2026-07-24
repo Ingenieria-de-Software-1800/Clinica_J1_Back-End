@@ -3,7 +3,6 @@ package com.clinica.api.Controller.ModuloReportes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,7 +43,7 @@ public class ReporteController {
         }
     )
 
-    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR')")
+    //@PreAuthorize("hasAnyAuthority('ADMINISTRADOR')")
     @GetMapping("/consultas-mensual")
     public ResponseEntity<ReporteMensualResponseDTO> verReporte(
             @RequestParam int mes, 
@@ -65,7 +64,7 @@ public class ReporteController {
             @ApiResponse(responseCode = "403", description = "Acceso denegado", content = @Content)
         }
     )
-    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR')")
+    //@PreAuthorize("hasAnyAuthority('ADMINISTRADOR')")
     @GetMapping("/consultas-mensual/exportar")
     public ResponseEntity<byte[]> exportarReporte(
             @RequestParam int mes, 
