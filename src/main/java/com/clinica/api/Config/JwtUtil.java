@@ -26,7 +26,7 @@ public class JwtUtil {
     private  String SECRET;
     // Generamos la llave real usando el texto inyectado
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET.trim());
+        byte[] keyBytes = Decoders.BASE64.decode(SECRET.trim());//
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
