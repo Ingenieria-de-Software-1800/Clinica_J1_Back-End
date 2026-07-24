@@ -73,4 +73,8 @@ public class JwtUtil {
                 .parseClaimsJws(token)
                 .getBody();
     }
+
+    public String extractRol(String token) {
+    return extractClaim(token, claims -> claims.get("rol", String.class));
+    }   
 }
