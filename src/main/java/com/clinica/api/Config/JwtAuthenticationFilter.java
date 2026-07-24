@@ -1,9 +1,13 @@
 package com.clinica.api.Config;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -39,24 +43,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Extraemos limpiamente el token
         jwt = authHeader.substring(7).trim();
-        userEmail = jwtUtil.extractUsername(jwt); 
+        userEmail = jwtUtil.extractUsername(jwt);
 
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            
+
+            // userDetails se declara AQUÍ adentro ← el error era que lo pusiste fuera
             UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-            // VALIDACIÓN CLAVE HU-36: Se verifica el token válido Y que la cuenta esté habilitada
-            if (jwtUtil.isTokenValid(jwt, userDetails) && userDetails.isEnabled()) { 
+            if (jwtUtil.isTokenValid(jwt, userDetails) && userDetails.isEnabled()) {
+
+                // FIX: lee el rol del JWT, no de la BD
+                String rol = jwtUtil.extractRol(jwt);
+                List<GrantedAuthority> authorities = (rol != null && !rol.isBlank())
+                    ? List.of(new SimpleGrantedAuthority(rol))
+                    : Collections.emptyList();
+
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities()
+                        userDetails, null, authorities
                 );
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         }
-        
+
         filterChain.doFilter(request, response);
     }
 }
