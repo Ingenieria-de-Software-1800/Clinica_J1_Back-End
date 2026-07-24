@@ -28,7 +28,7 @@ public class ExportacionExpedienteController {
     private final ExportacionHistorialService exportacionService;
 
     @Operation(summary = "Exportar Historial Clínico", description = "Genera un PDF con todo el expediente del estudiante (HU-34).")
-    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR','MEDICO')") // Seguridad de acceso
+    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR','MEDICO','DOCTORES')") // Seguridad de acceso
     @GetMapping("/{idEstudiante}/exportar/pdf")
     public ResponseEntity<InputStreamResource> exportarHistorialPdf(@PathVariable UUID idEstudiante) {
         

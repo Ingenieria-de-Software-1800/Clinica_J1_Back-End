@@ -3,18 +3,19 @@ package com.clinica.api.Services.ModuloMedicos;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaDTO;
+import com.clinica.api.DTO.ModuloExpedientes.NotaPsicologicaResponseDTO;
 import com.clinica.api.DTO.ModuloMedicos.CompartirNotaDTO;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloExpedientes.ExpedienteModel;
 import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Models.ModuloMedicos.NotaCompartidaModel;
 import com.clinica.api.Models.ModuloMedicos.NotaPsicologicaModel;
-import com.clinica.api.Models.ModuloUsuarios.EmpleadoModel;
 import com.clinica.api.Models.ModuloUsuarios.UsuarioModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ExpedienteRepository;
@@ -39,32 +40,48 @@ public class NotaPsicologicaServiceImpl implements NotaPsicologicaService {
     private final CitaRepository citaRepository;
     private final ExpedienteRepository expedienteRepository;
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<NotaPsicologicaModel> consultarNotasSeguras(UUID idExpediente, String correoOperador) {
+        @Override
+        @Transactional(readOnly = true)
+        public List<NotaPsicologicaResponseDTO> consultarNotasSeguras(UUID idExpediente, String correoOperador) {
 
         UsuarioModel usuario = usuarioRepository.findByCorreoInstitucional(correoOperador)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
 
-        EmpleadoModel empleado = empleadoRepository.findByUsuario_Idusuario(usuario.getIdusuario())
-                .orElseThrow(() -> new EntityNotFoundException("El usuario no es un empleado"));
-
-        // FIX: se pasa usuario.getIdusuario() en lugar de empleado.getIdempleado()
         MedicoModel medico = medicoRepository.findByEmpleado_Usuario_Idusuario(usuario.getIdusuario())
                 .orElseThrow(() -> new EntityNotFoundException("El empleado no está registrado como médico"));
 
-        // FIX: null check en especialidad antes de comparar
-        boolean esPsicologo = medico.getEspecialidad() != null &&
-                medico.getEspecialidad().getNombreespecialidad().equalsIgnoreCase("Psicología");
+        // SOLUCIÓN 2: Validación más flexible y segura (Ignorando tildes y mayúsculas)
+        boolean esPsicologo = medico.getEspecialidad() != null && 
+                medico.getEspecialidad().getNombreespecialidad().toLowerCase().contains("psicolog");
+
+        List<NotaPsicologicaModel> notasEntity;
 
         if (esPsicologo) {
-            return notaPsicologicaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+            // Si es psicólogo, ve TODAS las notas de ese expediente
+            notasEntity = notaPsicologicaRepository.findByExpediente_IdexpedienteOrderByFechaDesc(idExpediente);
+        } else {
+            // Si es otro médico, solo ve las que le compartieron explícitamente
+            notasEntity = notaPsicologicaRepository
+                    .findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(
+                            idExpediente, medico.getIdmedico());
         }
 
-        return notaPsicologicaRepository
-                .findByExpediente_IdexpedienteAndNotasCompartidas_MedicoDestino_IdmedicoOrderByFechaDesc(
-                        idExpediente, medico.getIdmedico());
-    }
+        // SOLUCIÓN 1: Mapeo seguro a DTO para evitar el Error 500 en el Front-End
+        return notasEntity.stream().map(nota -> {
+            String nombreAutor = "Psicólogo No Registrado";
+            if (nota.getPsicologo() != null && nota.getPsicologo().getEmpleado() != null && nota.getPsicologo().getEmpleado().getPersona() != null) {
+                nombreAutor = nota.getPsicologo().getEmpleado().getPersona().getPrimerNombre() + " " +
+                              nota.getPsicologo().getEmpleado().getPersona().getPrimerApellido();
+            }
+            
+            return new NotaPsicologicaResponseDTO(
+                nota.getIdNota(),
+                nota.getFecha(),
+                nota.getContenido(),
+                nombreAutor.trim()
+            );
+        }).collect(Collectors.toList());
+         }
 
     @Override
     @Transactional
