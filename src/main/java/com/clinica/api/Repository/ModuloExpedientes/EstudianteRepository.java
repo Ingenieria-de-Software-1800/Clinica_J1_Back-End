@@ -11,4 +11,7 @@ public interface EstudianteRepository extends JpaRepository<EstudiantesModel, UU
 
 
     Optional<EstudiantesModel> findByNoCuenta(String noCuenta);
+
+    //fix 37
+    Optional<EstudiantesModel> findByUsuario_CorreoInstitucional(String corrreoInstitucional);
 }

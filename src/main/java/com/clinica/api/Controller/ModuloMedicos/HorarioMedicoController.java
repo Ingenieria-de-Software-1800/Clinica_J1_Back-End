@@ -54,8 +54,9 @@ public class HorarioMedicoController {
     /**
      * Endpoint GET: Disponibilidad del médico para una fecha específica.
      * El frontend consulta esto al agendar una cita para mostrar las horas libres.
+     * Ahora el estudiante puede ver la disponibilidad del medico.
      */
-    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR', 'RECEPCIONISTA')")
+    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR', 'RECEPCIONISTA', 'ESTUDIANTE')")
     @GetMapping("/disponibilidad")
     public ResponseEntity<List<HorarioBloqueDTO>> obtenerDisponibilidad(
             @PathVariable UUID idMedico,
