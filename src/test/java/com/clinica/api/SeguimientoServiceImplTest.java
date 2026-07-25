@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.clinica.api.DTO.ModuloExpedientes.AgendarSeguimientoRequestDTO;
 import com.clinica.api.DTO.ModuloExpedientes.SeguimientoResponseDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
+import com.clinica.api.Mappers.ModuloExpedientes.SeguimientoMapper;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
@@ -47,6 +48,8 @@ class SeguimientoServiceImplTest {
     private CitaRepository citaRepository;
     @Mock
     private EstadoCitasRepository estadoCitasRepository;
+    @Mock
+    private SeguimientoMapper seguimientoMapper;
 
     @InjectMocks
     private SeguimientoServiceImpl seguimientoService;
@@ -94,6 +97,12 @@ class SeguimientoServiceImplTest {
 
         when(consultaRepository.findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE"))
             .thenReturn(List.of(consultaMock));
+
+        when(seguimientoMapper.obtenerIdEstudiante(consultaMock)).thenReturn(estudiante.getIdestudiante());
+        when(seguimientoMapper.obtenerNombrePaciente(consultaMock)).thenReturn("Juan Perez");
+        when(seguimientoMapper.obtenerNumeroCuenta(consultaMock)).thenReturn("20201001001");
+        when(seguimientoMapper.obtenerIdMedico(consultaMock)).thenReturn(medico.getIdmedico());
+        when(seguimientoMapper.obtenerNombreMedico(consultaMock)).thenReturn("Dr. House Diagnostico");
 
         // 2. Act
         List<SeguimientoResponseDTO> resultado = seguimientoService.obtenerSeguimientosPendientes();
@@ -165,7 +174,7 @@ class SeguimientoServiceImplTest {
 
         // Assert
         assertEquals(idNuevaCita, resultado);
-        // 🔴 CORREGIDO: "Agendado" con la A mayúscula, igual que lo que escribe el servicio
+        // CORREGIDO: "Agendado" con la A mayúscula, igual que lo que escribe el servicio
         assertEquals("Agendado", consulta.getEstadoSeguimiento()); 
         
         // Verificamos que se guarden en cascada la cita y la consulta

@@ -196,6 +196,20 @@ public class RecetaServiceImpl implements RecetaService {
         );
     }
 
+    // Adaptador: el front envía el id de la CONSULTA (el único que conoce).
+    // Se localiza la receta de esa consulta y se reutiliza imprimirReceta(idReceta).
+    @Override
+    @Transactional(readOnly = true)
+    public ImprimirRecetaDTO imprimirRecetaPorConsulta(UUID idConsulta) {
+        RecetaMedicaModel receta = recetaRepository.findByConsulta_IdConsultas(idConsulta)
+                .stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se encontró una receta para esta consulta."));
+
+        // Reutilizamos la lógica original, sin duplicarla.
+        return this.imprimirReceta(receta.getIdReceta());
+    }
+
     @Override
     @Transactional
     public void generarRecetaInterna(UUID idConsulta, List<MedicamentoDTO> medicamentos) {

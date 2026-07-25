@@ -35,5 +35,8 @@ public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
         // HU-37
         List<CitaModel> findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
         UUID idEstudiante, LocalDate fecha);
+
+        //HU 30 Seguimiento
+        boolean existsByConsultaOrigen_IdConsultasAndEstadoCita_EstadoNot(UUID idConsultaOrigen, String estado);
 }
  

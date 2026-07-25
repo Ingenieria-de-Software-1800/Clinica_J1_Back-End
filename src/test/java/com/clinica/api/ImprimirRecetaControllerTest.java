@@ -62,10 +62,10 @@ class ImprimirRecetaControllerTest {
                 "Paciente con fiebre y tos. Diagnóstico: gripe común. Tratamiento indicado.",
                 List.of(medicamento));
 
-        when(recetaService.imprimirReceta(idReceta)).thenReturn(documentoEsperado);
+        when(recetaService.imprimirRecetaPorConsulta(idConsulta)).thenReturn(documentoEsperado);
 
         ResponseEntity<ImprimirRecetaDTO> response =
-                imprimirRecetaController.obtenerDocumentoImpresion(idReceta);
+                imprimirRecetaController.obtenerDocumentoImpresion(idConsulta);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());

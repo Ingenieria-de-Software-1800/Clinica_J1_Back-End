@@ -14,6 +14,9 @@ public interface RecetaService {
 
     ImprimirRecetaDTO imprimirReceta(UUID idReceta);
 
+    //diferencia 
+    ImprimirRecetaDTO imprimirRecetaPorConsulta(UUID idConsulta);
+
     void generarRecetaInterna(UUID idConsulta, List<MedicamentoDTO> medicamentos);
 
 }
