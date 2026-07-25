@@ -4,13 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.clinica.api.DTO.ModuloReportes.DiagnosticoFrecuenteDTO;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 
 @Repository
@@ -33,18 +31,20 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
     List<Object[]> contarConsultasPorCampoYMes(@Param("mes") int mes, @Param("anio") int anio);
 
     //HU-38 Historia de Usuario (HU-38: Reporte de Diagnósticos Más Frecuentes)
-    @Query("SELECT new com.clinica.api.DTO.ModuloReportes.DiagnosticoFrecuenteDTO(" +
-        "COALESCE(c.campo, 'Sin Categoría Asignada'), " + 
-        "c.diagnostico, " +
-        "COUNT(c.idConsultas)) " +
-        "FROM ConsultaModel c " +
-        "WHERE EXTRACT(YEAR FROM c.fecha) = :anio " +
-        "AND EXTRACT(MONTH FROM c.fecha) BETWEEN :mesInicio AND :mesFin " +
-        "GROUP BY c.campo, c.diagnostico " +
-        "ORDER BY COUNT(c.idConsultas) DESC")
-    List<DiagnosticoFrecuenteDTO> obtenerTopDiagnosticosPorSemestre(
+    @Query(value = """
+        SELECT 
+            COALESCE(c.campo, 'Sin Categoría Asignada') AS categoria,
+            TRIM(SUBSTRING(c.diagnostico FROM 'DIAGNÓSTICO:\\s*(.*?)\\s*TRATAMIENTO:')) AS diagnostico,
+            COUNT(c.idconsultas) AS frecuencia
+        FROM expedientes.consultas c
+        WHERE EXTRACT(YEAR FROM c.fecha) = :anio
+        AND EXTRACT(MONTH FROM c.fecha) BETWEEN :mesInicio AND :mesFin
+        GROUP BY categoria, TRIM(SUBSTRING(c.diagnostico FROM 'DIAGNÓSTICO:\\s*(.*?)\\s*TRATAMIENTO:'))
+        ORDER BY frecuencia DESC
+        LIMIT 10
+        """, nativeQuery = true)
+    List<Object[]> obtenerTopDiagnosticosPorSemestreRaw(
             @Param("anio") int anio,
             @Param("mesInicio") int mesInicio,
-            @Param("mesFin") int mesFin,
-            Pageable pageable);// Pasaremos un PageRequest.of(0, 10) desde el servicio
+            @Param("mesFin") int mesFin);// Pasaremos un PageRequest.of(0, 10) desde el servicio
 }

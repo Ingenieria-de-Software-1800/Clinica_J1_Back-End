@@ -1,5 +1,6 @@
 package com.clinica.api;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,9 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageRequest;
 
-import com.clinica.api.DTO.ModuloReportes.DiagnosticoFrecuenteDTO;
 import com.clinica.api.DTO.ModuloReportes.ReporteTopDiagnosticosDTO;
 import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
 import com.clinica.api.Services.ModuloReportes.ReporteDiagnosticosServiceImpl;
@@ -41,15 +40,14 @@ class ReporteDiagnosticosServiceImplTest {
         int semestre = 1;
         int anio = 2026;
 
-        // ¡CORRECCIÓN! Se agrega la "categoría" como primer parámetro para cumplir con el @AllArgsConstructor
-        List<DiagnosticoFrecuenteDTO> listaSimulada = List.of(
-            new DiagnosticoFrecuenteDTO("Médica", "Faringitis Aguda", 15L),
-            new DiagnosticoFrecuenteDTO("Médica", "Migraña", 10L)
+        // Usamos Arrays.asList para evitar errores de inferencia con Object[]
+        List<Object[]> listaSimulada = Arrays.asList(
+            new Object[]{"Medicina General", "Faringitis Aguda", 15L},
+            new Object[]{"Medicina General", "Migraña", 10L}
         );
 
-        // Semestre 1 = Meses 1 a 6. El límite está hardcodeado a 10 en el servicio.
-        when(consultaRepository.obtenerTopDiagnosticosPorSemestre(
-                eq(anio), eq(1), eq(6), any(PageRequest.class)))
+        when(consultaRepository.obtenerTopDiagnosticosPorSemestreRaw(
+                eq(anio), eq(1), eq(6)))
             .thenReturn(listaSimulada);
 
         // Act
@@ -61,13 +59,12 @@ class ReporteDiagnosticosServiceImplTest {
         assertEquals(anio, resultado.getAnio());
         assertEquals(2, resultado.getDiagnosticos().size());
         
-        // Verificamos que los datos se mapean bien
-        assertEquals("Médica", resultado.getDiagnosticos().get(0).getCategoria());
+        assertEquals("Medicina General", resultado.getDiagnosticos().get(0).getCategoria());
         assertEquals("Faringitis Aguda", resultado.getDiagnosticos().get(0).getDiagnostico());
+        assertEquals(15L, resultado.getDiagnosticos().get(0).getFrecuencia());
         
-        // Verificamos que se llamó al repositorio con PageRequest.of(0, 10)
-        verify(consultaRepository, times(1)).obtenerTopDiagnosticosPorSemestre(
-                eq(anio), eq(1), eq(6), eq(PageRequest.of(0, 10)));
+        verify(consultaRepository, times(1)).obtenerTopDiagnosticosPorSemestreRaw(
+                eq(anio), eq(1), eq(6));
     }
 
     @Test
@@ -76,10 +73,13 @@ class ReporteDiagnosticosServiceImplTest {
         int semestre = 2;
         int anio = 2025;
 
-        // Semestre 2 = Meses 7 a 12
-        when(consultaRepository.obtenerTopDiagnosticosPorSemestre(
-                eq(anio), eq(7), eq(12), any(PageRequest.class)))
-            .thenReturn(List.of(new DiagnosticoFrecuenteDTO("Odontología", "Caries", 8L)));
+        List<Object[]> listaSimulada = Arrays.<Object[]>asList(
+            new Object[]{"Odontología", "Caries", 8L}
+        );
+
+        when(consultaRepository.obtenerTopDiagnosticosPorSemestreRaw(
+                eq(anio), eq(7), eq(12)))
+            .thenReturn(listaSimulada);
 
         // Act
         ReporteTopDiagnosticosDTO resultado = reporteService.obtenerTopDiagnosticosPorSemestre(semestre, anio);
@@ -87,15 +87,16 @@ class ReporteDiagnosticosServiceImplTest {
         // Assert
         assertNotNull(resultado);
         assertEquals(1, resultado.getDiagnosticos().size());
+        assertEquals("Odontología", resultado.getDiagnosticos().get(0).getCategoria());
         
-        verify(consultaRepository, times(1)).obtenerTopDiagnosticosPorSemestre(
-                eq(anio), eq(7), eq(12), eq(PageRequest.of(0, 10)));
+        verify(consultaRepository, times(1)).obtenerTopDiagnosticosPorSemestreRaw(
+                eq(anio), eq(7), eq(12));
     }
 
     @Test
     void obtenerTopDiagnosticos_SemestreInvalido_LanzaExcepcion() {
         // Arrange
-        int semestreInvalido = 3; // No existe
+        int semestreInvalido = 3;
         int anio = 2026;
 
         // Act & Assert
@@ -112,14 +113,16 @@ class ReporteDiagnosticosServiceImplTest {
         // Arrange
         int semestre = 1;
         int anio = 2026;
-        byte[] pdfEsperado = new byte[]{1, 2, 3, 4}; // PDF simulado
+        byte[] pdfEsperado = new byte[]{1, 2, 3, 4};
 
-        // Simulamos que el repositorio responde para no romper el flujo
-        when(consultaRepository.obtenerTopDiagnosticosPorSemestre(
-                eq(anio), eq(1), eq(6), any(PageRequest.class)))
-            .thenReturn(List.of(new DiagnosticoFrecuenteDTO("Psicología", "Ansiedad", 5L)));
+        List<Object[]> listaSimulada = Arrays.<Object[]>asList(
+            new Object[]{"Psicología", "Ansiedad", 5L}
+        );
+
+        when(consultaRepository.obtenerTopDiagnosticosPorSemestreRaw(
+                eq(anio), eq(1), eq(6)))
+            .thenReturn(listaSimulada);
         
-        // Simulamos que el Utils/Generador responde con los bytes
         when(pdfGenerator.generarReportePdf(any(ReporteTopDiagnosticosDTO.class)))
             .thenReturn(pdfEsperado);
 
@@ -130,7 +133,6 @@ class ReporteDiagnosticosServiceImplTest {
         assertNotNull(resultadoPdf);
         assertEquals(pdfEsperado, resultadoPdf);
         
-        // Verificamos que el componente PDF haya sido llamado exactamente una vez
         verify(pdfGenerator, times(1)).generarReportePdf(any(ReporteTopDiagnosticosDTO.class));
     }
 }

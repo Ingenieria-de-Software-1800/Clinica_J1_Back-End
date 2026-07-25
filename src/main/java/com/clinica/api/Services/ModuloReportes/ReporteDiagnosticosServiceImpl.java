@@ -3,7 +3,6 @@ package com.clinica.api.Services.ModuloReportes;
 
 import java.util.List;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,10 +33,20 @@ public class ReporteDiagnosticosServiceImpl implements ReporteDiagnosticosServic
         int mesInicio = (semestre == 1) ? 1 : 7;
         int mesFin = (semestre == 1) ? 6 : 12;
 
-        // Paginación para obtener solo los primeros 10 (LIMIT 10 equivalente en JPA)
-        List<DiagnosticoFrecuenteDTO> topDiagnosticos = consultaRepository
-                .obtenerTopDiagnosticosPorSemestre(anio, mesInicio, mesFin, PageRequest.of(0, 10));
+         // 1. Obtenemos los resultados crudos de la base de datos (sin PageRequest)
+        List<Object[]> resultadosCrudos = consultaRepository
+                .obtenerTopDiagnosticosPorSemestreRaw(anio, mesInicio, mesFin);
 
+        // 2. Mapeamos manualmente la lista de arreglos (Object[]) hacia tu DTO
+        List<DiagnosticoFrecuenteDTO> topDiagnosticos = resultadosCrudos.stream()
+                .map(fila -> new DiagnosticoFrecuenteDTO(
+                        (String) fila[0],              // categoria (ej. "Medicina General")
+                        (String) fila[1],              // diagnostico (recortado por el Regex)
+                        ((Number) fila[2]).longValue() // frecuencia (seguro para conversiones de BD)
+                ))
+                .toList();
+
+        // 3. Empaquetamos la lista lista y limpia en tu DTO final usando el Builder
         return ReporteTopDiagnosticosDTO.builder()
                 .semestre(semestre)
                 .anio(anio)
