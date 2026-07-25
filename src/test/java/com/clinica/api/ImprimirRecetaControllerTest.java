@@ -39,7 +39,6 @@ class ImprimirRecetaControllerTest {
     @Test
     void obtenerDocumentoImpresion_ConRecetaExistente_RetornaStatus200YDocumentoCompleto() {
 
-        UUID idReceta = UUID.randomUUID();
         UUID idConsulta = UUID.randomUUID();
 
         ImprimirMedicamentosDTO medicamento = new ImprimirMedicamentosDTO(
@@ -78,13 +77,13 @@ class ImprimirRecetaControllerTest {
         assertEquals(1, response.getBody().getMedicamentos().size());
         assertEquals("500mg cada 8 horas", response.getBody().getMedicamentos().get(0).getDosis());
 
-        verify(recetaService).imprimirReceta(eq(idReceta));
+        verify(recetaService).imprimirRecetaPorConsulta(eq(idConsulta));
     }
 
     @Test
     void obtenerDocumentoImpresion_ConRecetaSinMedicamentos_TieneRecetaEsFalse() {
 
-        UUID idReceta = UUID.randomUUID();
+        UUID idConsulta = UUID.randomUUID();
 
         ImprimirRecetaDTO documentoSinMedicamentos = new ImprimirRecetaDTO(
                 "Área de Salud UNAH",
@@ -100,10 +99,10 @@ class ImprimirRecetaControllerTest {
                 null,
                 List.of());
 
-        when(recetaService.imprimirReceta(idReceta)).thenReturn(documentoSinMedicamentos);
+        when(recetaService.imprimirRecetaPorConsulta(idConsulta)).thenReturn(documentoSinMedicamentos);
 
         ResponseEntity<ImprimirRecetaDTO> response =
-                imprimirRecetaController.obtenerDocumentoImpresion(idReceta);
+                imprimirRecetaController.obtenerDocumentoImpresion(idConsulta);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -114,16 +113,16 @@ class ImprimirRecetaControllerTest {
     @Test
     void obtenerDocumentoImpresion_ConRecetaInexistente_PropagaResourceNotFoundException() {
 
-        UUID idReceta = UUID.randomUUID();
+        UUID idConsulta = UUID.randomUUID();
 
-        when(recetaService.imprimirReceta(idReceta))
-                .thenThrow(new ResourceNotFoundException("La receta indicada no existe en el sistema."));
+        when(recetaService.imprimirRecetaPorConsulta(idConsulta))
+                .thenThrow(new ResourceNotFoundException("No se encontró una receta para esta consulta."));
 
         ResourceNotFoundException excepcion = assertThrows(
                 ResourceNotFoundException.class,
-                () -> imprimirRecetaController.obtenerDocumentoImpresion(idReceta));
+                () -> imprimirRecetaController.obtenerDocumentoImpresion(idConsulta));
 
-        assertEquals("La receta indicada no existe en el sistema.", excepcion.getMessage());
-        verify(recetaService).imprimirReceta(eq(idReceta));
+        assertEquals("No se encontró una receta para esta consulta.", excepcion.getMessage());
+        verify(recetaService).imprimirRecetaPorConsulta(eq(idConsulta));
     }
 }
