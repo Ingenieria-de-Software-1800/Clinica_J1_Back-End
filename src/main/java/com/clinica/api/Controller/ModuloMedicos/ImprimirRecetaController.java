@@ -21,9 +21,9 @@ public class ImprimirRecetaController {
     private final RecetaService recetaService;
 
 
-    @GetMapping("/{idReceta}/documento-impresion")
-    public ResponseEntity<ImprimirRecetaDTO> obtenerDocumentoImpresion(@PathVariable UUID idReceta) {
-        ImprimirRecetaDTO documento = recetaService.imprimirReceta(idReceta);
+    @GetMapping("/{idConsulta}/documento-impresion")
+    public ResponseEntity<ImprimirRecetaDTO> obtenerDocumentoImpresion(@PathVariable UUID idConsulta) {
+        ImprimirRecetaDTO documento = recetaService.imprimirRecetaPorConsulta(idConsulta);
         return ResponseEntity.ok(documento);
     }
 }

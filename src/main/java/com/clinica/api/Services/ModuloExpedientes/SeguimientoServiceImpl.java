@@ -9,10 +9,10 @@ import org.springframework.stereotype.Service;
 import com.clinica.api.DTO.ModuloExpedientes.AgendarSeguimientoRequestDTO;
 import com.clinica.api.DTO.ModuloExpedientes.SeguimientoResponseDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
+import com.clinica.api.Mappers.ModuloExpedientes.SeguimientoMapper;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
-import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
 import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
@@ -27,6 +27,7 @@ public class SeguimientoServiceImpl implements SeguimientoService{
     private final ConsultaRepository consultaRepository;
     private final CitaRepository citaRepository;
     private final  EstadoCitasRepository estadoCitasRepository;
+    private final SeguimientoMapper seguimientoMapper;
 
 
     @Override
@@ -37,57 +38,18 @@ public class SeguimientoServiceImpl implements SeguimientoService{
         List<ConsultaModel> consultasPendientes = consultaRepository
             .findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc("PENDIENTE");
 
-        return consultasPendientes.stream().map(consulta -> {
-            
-            // =======================================================
-            // 1. NAVEGACIÓN SEGURA: Datos del Paciente
-            // =======================================================
-            String nombrePaciente = "Paciente No Registrado";
-            String noCuenta = "N/A";
-            UUID idEstudiante = null;
-
-            if (consulta.getExpediente() != null && consulta.getExpediente().getEstudiante() != null) {
-                idEstudiante = consulta.getExpediente().getEstudiante().getIdestudiante();
-                noCuenta = consulta.getExpediente().getEstudiante().getNoCuenta();
-                
-                if (consulta.getExpediente().getEstudiante().getPersona() != null) {
-                    PersonaModel pPaciente = consulta.getExpediente().getEstudiante().getPersona();
-                    nombrePaciente = (pPaciente.getPrimerNombre() != null ? pPaciente.getPrimerNombre() : "") + " " +
-                                    (pPaciente.getPrimerApellido() != null ? pPaciente.getPrimerApellido() : "");
-                }
-            }
-
-            // =======================================================
-            // 2. NAVEGACIÓN SEGURA: Datos del Médico
-            // =======================================================
-            String nombreMedico = "Médico No Asignado";
-            UUID idMedico = null;
-
-            if (consulta.getCita() != null && consulta.getCita().getMedico() != null) {
-                idMedico = consulta.getCita().getMedico().getIdmedico();
-                
-                if (consulta.getCita().getMedico().getEmpleado() != null && 
-                    consulta.getCita().getMedico().getEmpleado().getPersona() != null) {
-                    PersonaModel pMedico = consulta.getCita().getMedico().getEmpleado().getPersona();
-                    nombreMedico = (pMedico.getPrimerNombre() != null ? pMedico.getPrimerNombre() : "") + " " +
-                                (pMedico.getPrimerApellido() != null ? pMedico.getPrimerApellido() : "");
-                }
-            }
-
-            // =======================================================
-            // 3. RETORNO DEL DTO
-            // =======================================================
-            return new SeguimientoResponseDTO(
+        return consultasPendientes.stream().map(consulta ->
+            new SeguimientoResponseDTO(
                 consulta.getIdConsultas(), // idConsultaOrigen para el Front-End
-                idEstudiante,
-                nombrePaciente.trim(),
-                noCuenta,
-                idMedico,
-                nombreMedico.trim(),
+                seguimientoMapper.obtenerIdEstudiante(consulta),
+                seguimientoMapper.obtenerNombrePaciente(consulta),
+                seguimientoMapper.obtenerNumeroCuenta(consulta),
+                seguimientoMapper.obtenerIdMedico(consulta),
+                seguimientoMapper.obtenerNombreMedico(consulta),
                 consulta.getFechaSeguimiento(),
                 consulta.getDiagnostico()
-            );
-        }).collect(Collectors.toList());
+            )
+        ).collect(Collectors.toList());
     }
 
     @Override
