@@ -21,7 +21,20 @@ public interface  ConsultaRepository extends JpaRepository<ConsultaModel, UUID> 
 
     //HU-19 OBTENER LA BANDEJA DE SEGUIMIENTOS PENDIENTES
 
-    List<ConsultaModel> findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc(String estado);
+    @Query("""
+            SELECT c FROM ConsultaModel c
+            LEFT JOIN FETCH c.expediente exp
+            LEFT JOIN FETCH exp.estudiante est
+            LEFT JOIN FETCH est.persona
+            LEFT JOIN FETCH c.cita ci
+            LEFT JOIN FETCH ci.medico med
+            LEFT JOIN FETCH med.empleado emp
+            LEFT JOIN FETCH emp.persona
+            WHERE c.requireSeguimiento = true
+            AND c.estadoSeguimiento = :estado
+            ORDER BY c.fechaSeguimiento ASC
+            """)
+    List<ConsultaModel> findByRequireSeguimientoTrueAndEstadoSeguimientoOrderByFechaSeguimientoAsc(@Param("estado") String estado);
 
     // para la HU 30 obtener la lista de seguimientos 
     List<ConsultaModel> findByRequireSeguimientoTrueAndFechaSeguimientoBeforeAndCita_Medico_IdmedicoOrderByFechaSeguimientoAsc(LocalDate hoy, UUID idMedico);
