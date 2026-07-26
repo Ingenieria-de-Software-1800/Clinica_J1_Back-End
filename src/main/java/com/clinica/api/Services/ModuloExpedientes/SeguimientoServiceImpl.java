@@ -7,15 +7,18 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.clinica.api.DTO.ModuloExpedientes.AgendarSeguimientoRequestDTO;
+import com.clinica.api.DTO.ModuloExpedientes.SeguimientoAgendadoResponseDTO;
 import com.clinica.api.DTO.ModuloExpedientes.SeguimientoResponseDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Mappers.ModuloExpedientes.SeguimientoMapper;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Models.ModuloCitas.EstadoCitasModel;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
+import com.clinica.api.Models.ModuloMedicos.MedicoModel;
 import com.clinica.api.Repository.ModuloCitas.CitaRepository;
 import com.clinica.api.Repository.ModuloCitas.EstadoCitasRepository;
 import com.clinica.api.Repository.ModuloExpedientes.ConsultaRepository;
+import com.clinica.api.Repository.ModuloMedicos.MedicoRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +31,7 @@ public class SeguimientoServiceImpl implements SeguimientoService{
     private final CitaRepository citaRepository;
     private final  EstadoCitasRepository estadoCitasRepository;
     private final SeguimientoMapper seguimientoMapper;
+    private final MedicoRepository medicoRepository;
 
 
     @Override
@@ -91,6 +95,26 @@ public class SeguimientoServiceImpl implements SeguimientoService{
 
     }
 
+    @Override
+    public List<SeguimientoAgendadoResponseDTO> obtenerSeguimientosAgendados(String correoMedico) {
 
+        MedicoModel medico = medicoRepository.findByEmpleado_Usuario_CorreoInstitucional(correoMedico)
+                .orElseThrow(() -> new ResourceNotFoundException("Médico autenticado no encontrado."));
+
+        List<CitaModel> citasDeSeguimiento = citaRepository
+                .findByMedico_IdmedicoAndEsSeguimientoTrueAndEstadoCita_EstadoNotOrderByFechaAscHorainicioAsc(
+                        medico.getIdmedico(), "Cancelada");
+
+        return citasDeSeguimiento.stream()
+                .map(cita -> new SeguimientoAgendadoResponseDTO(
+                        cita.getIdcita(),
+                        cita.getEstudiante().getPersona().getPrimerNombre() + " " +
+                                cita.getEstudiante().getPersona().getPrimerApellido(),
+                        cita.getEstudiante().getNoCuenta(),
+                        cita.getFecha(),
+                        cita.getHorainicio(),
+                        cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Sin estado"))
+                .collect(Collectors.toList());
+    }
 
 }

@@ -38,5 +38,9 @@ public interface CitaRepository extends JpaRepository<CitaModel, UUID> {
 
         //HU 30 Seguimiento
         boolean existsByConsultaOrigen_IdConsultasAndEstadoCita_EstadoNot(UUID idConsultaOrigen, String estado);
+
+        // Seguimientos ya agendados de un médico (pasados y futuros, sin contar cancelados),
+        // para responder "¿dónde veo los que ya tienen cita?" en el panel de alertas.
+        List<CitaModel> findByMedico_IdmedicoAndEsSeguimientoTrueAndEstadoCita_EstadoNotOrderByFechaAscHorainicioAsc(
+            UUID idMedico, String estado);
 }
- 

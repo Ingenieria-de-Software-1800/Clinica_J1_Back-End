@@ -17,4 +17,7 @@ public class AgendaDiariaDTO {
     private String nombrePaciente;
     private String numeroCuenta;
     private String estadoCita;
+    private boolean esSeguimiento;
+    
+    //private UUID idConsultaOrigen;
 }

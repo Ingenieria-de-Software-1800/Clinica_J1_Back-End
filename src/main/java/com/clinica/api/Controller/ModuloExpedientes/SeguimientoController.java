@@ -1,4 +1,5 @@
 package com.clinica.api.Controller.ModuloExpedientes;
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.ModuloExpedientes.AgendarSeguimientoRequestDTO;
+import com.clinica.api.DTO.ModuloExpedientes.SeguimientoAgendadoResponseDTO;
 import com.clinica.api.DTO.ModuloExpedientes.SeguimientoResponseDTO;
 import com.clinica.api.Services.ModuloExpedientes.SeguimientoService;
 
@@ -78,6 +80,22 @@ public class SeguimientoController {
                 "idCita", idNuevaCita
             )
         );
+    }
+
+    @Operation(
+        summary = "Obtener mis seguimientos ya agendados",
+        description = "Lista las citas de seguimiento (pasadas y futuras, sin contar canceladas) del médico autenticado, ya con cita agendada.",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Lista obtenida correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso", content = @Content)
+    })
+    @PreAuthorize("hasAnyAuthority('MEDICO', 'DOCTORES', 'PSICOLOGO', 'ODONTOLOGO')")
+    @GetMapping("/agendados")
+    public ResponseEntity<List<SeguimientoAgendadoResponseDTO>> obtenerSeguimientosAgendados(Principal principal) {
+        return ResponseEntity.ok(seguimientoService.obtenerSeguimientosAgendados(principal.getName()));
     }
 
 }
