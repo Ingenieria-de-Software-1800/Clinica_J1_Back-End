@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,7 +64,7 @@ public class RecetaServiceImpl implements RecetaService {
         receta.setEstudiante(estudiante);
         receta.setConsulta(consulta);
         receta.setFechaEmision(LocalDate.now());
-        receta = recetaRepository.save(receta);
+        receta = guardarRecetaSinDuplicar(receta);
 
         List<RecetaResponseDTO.MedicamentoRecetaDTO> medicamentosReceta = new ArrayList<>();
         for (MedicamentoDTO medicamentoDTO : detalleMedicamentos) {
@@ -78,6 +79,25 @@ public class RecetaServiceImpl implements RecetaService {
     private void validarSinRecetaPrevia(UUID idConsulta) {
         if (!recetaRepository.findByConsulta_IdConsultas(idConsulta).isEmpty()) {
             throw new IllegalStateException("Ya existe una receta registrada para esta consulta.");
+        }
+    }
+
+    // FIX (condición de carrera / TOCTOU): validarSinRecetaPrevia() hace un
+    // "check" y luego, más abajo, se hace el "use" (el INSERT). Entre esos dos
+    // pasos, dos requests concurrentes para la misma consulta pueden pasar
+    // ambos la validación antes de que cualquiera confirme su escritura.
+    //
+    // El respaldo real ante eso es el UniqueConstraint "uk_receta_consulta" a
+    // nivel de base de datos. Este método traduce esa violación de integridad
+    // (si el segundo INSERT choca con el constraint) en el mismo error de
+    // negocio que ya usa el flujo normal, en vez de dejar escapar una
+    // DataIntegrityViolationException cruda (500 genérico) o, peor, permitir
+    // el duplicado si el constraint no llegara a existir en el esquema real.
+    private RecetaMedicaModel guardarRecetaSinDuplicar(RecetaMedicaModel receta) {
+        try {
+            return recetaRepository.save(receta);
+        } catch (DataIntegrityViolationException ex) {
+            throw new IllegalStateException("Ya existe una receta registrada para esta consulta.", ex);
         }
     }
 
@@ -212,11 +232,15 @@ public class RecetaServiceImpl implements RecetaService {
 
     // Adaptador: el front envía el id de la CONSULTA (el único que conoce).
     // Se localiza la receta de esa consulta y se reutiliza imprimirReceta(idReceta).
+    //
+    // FIX: antes se hacía findByConsulta_IdConsultas(...).stream().findFirst(),
+    // que toma el primer elemento de una lista SIN orden garantizado por SQL.
+    
     @Override
     @Transactional(readOnly = true)
     public ImprimirRecetaDTO imprimirRecetaPorConsulta(UUID idConsulta) {
-        RecetaMedicaModel receta = recetaRepository.findByConsulta_IdConsultas(idConsulta)
-                .stream().findFirst()
+        RecetaMedicaModel receta = recetaRepository
+                .findFirstByConsulta_IdConsultasOrderByFechaEmisionDesc(idConsulta)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No se encontró una receta para esta consulta."));
 
@@ -227,11 +251,21 @@ public class RecetaServiceImpl implements RecetaService {
     @Override
     @Transactional
     public void generarRecetaInterna(UUID idConsulta, List<MedicamentoDTO> medicamentos) {
-        
+
         // 1. Reutilizamosmétodos privados existentes
         ConsultaModel consulta = obtenerConsulta(idConsulta);
+
+        // FIX: este método (a diferencia de crearReceta) NO validaba que la
+        // consulta ya tuviera una receta antes de crear otra. Era la vía por
+        // la que se podían generar dos recetas para la misma consulta sin que
+        // nada lo impidiera (p. ej. un reintento/doble submit al registrar la
+        // atención médica). Se agrega la misma validación que usa crearReceta
+        // para mantener la regla de negocio "1 consulta = 1 receta" uniforme
+        // en ambas rutas de creación.
+        validarSinRecetaPrevia(idConsulta);
+
         EstudiantesModel estudiante = obtenerEstudianteDeLaConsulta(consulta);
-        
+
         // 2. Obtenemos el médico directamente de la cita (no ocupamos el correo)
         MedicoModel medico = consulta.getCita().getMedico();
 
@@ -241,12 +275,12 @@ public class RecetaServiceImpl implements RecetaService {
         receta.setEstudiante(estudiante);
         receta.setConsulta(consulta);
         receta.setFechaEmision(LocalDate.now());
-        receta = recetaRepository.save(receta);
+        receta = guardarRecetaSinDuplicar(receta);
 
         // 4. Reutilizamos método registrarDetalle para guardar cada medicamento
         for (MedicamentoDTO medicamentoDTO : medicamentos) {
             registrarDetalle(receta, medicamentoDTO);
         }
     }
-    
+
 }

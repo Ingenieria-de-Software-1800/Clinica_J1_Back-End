@@ -12,9 +12,13 @@ import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
 
 public interface RecetaRepository extends JpaRepository<RecetaMedicaModel, UUID> {
 
-    
-//Lista
+
+//Lista (se mantiene: se usa para chequeos de existencia con isEmpty(),
+// donde el orden no importa)
     List<RecetaMedicaModel> findByConsulta_IdConsultas(UUID idConsulta);
+
+   
+    Optional<RecetaMedicaModel> findFirstByConsulta_IdConsultasOrderByFechaEmisionDesc(UUID idConsulta);
 
     //se usa para imprimir receta
    /** @Query("""
