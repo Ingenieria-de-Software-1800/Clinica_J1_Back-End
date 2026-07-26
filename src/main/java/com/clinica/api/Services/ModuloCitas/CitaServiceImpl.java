@@ -146,15 +146,26 @@ public class CitaServiceImpl implements CitaService {
                 .findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
                         idEstudiante, LocalDate.now());
 
-        // 4. Transformamos a DTO (solo los 4 campos que pide el criterio de aceptación:
-        //    id, fecha, hora de inicio y estado), controlando estrictamente valores nulos.
+        // 4. Transformamos a DTO. Además de los 4 campos originales (id, fecha, hora
+        //    de inicio y estado), agregamos el nombre del médico.
         return citas.stream()
                 .map(cita -> new CitaResponseDTO(
                         cita.getIdcita(),
                         cita.getFecha(),
                         cita.getHorainicio(),
-                        cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Sin estado"))
+                        cita.getEstadoCita() != null ? cita.getEstadoCita().getEstado() : "Sin estado",
+                        obtenerNombreMedico(cita.getMedico())))
                 .toList();
+    }
+
+    private String obtenerNombreMedico(MedicoModel medico) {
+        if (medico == null || medico.getEmpleado() == null || medico.getEmpleado().getPersona() == null) {
+            return null;
+        }
+        var persona = medico.getEmpleado().getPersona();
+        String nombre = (persona.getPrimerNombre() != null ? persona.getPrimerNombre() : "") + " " +
+                        (persona.getPrimerApellido() != null ? persona.getPrimerApellido() : "");
+        return nombre.trim().isEmpty() ? null : "Dr(a). " + nombre.trim();
     }
 
 }
