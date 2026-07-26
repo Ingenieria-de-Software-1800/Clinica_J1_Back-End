@@ -321,7 +321,7 @@ class RecetaServiceImplTest {
     @Test
     void imprimirReceta_RecetaNoExiste_LanzaResourceNotFound() {
         UUID idReceta = UUID.randomUUID();
-        when(recetaRepository.findFullById(idReceta)).thenReturn(Optional.empty());
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> recetaService.imprimirReceta(idReceta));
@@ -356,7 +356,7 @@ class RecetaServiceImplTest {
 
         RecetaMedicaModel receta = recetaCompleta(idReceta, idConsulta, List.of(detalle1, detalle2));
 
-        when(recetaRepository.findFullById(idReceta)).thenReturn(Optional.of(receta));
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.of(receta));
 
         ImprimirRecetaDTO documento = recetaService.imprimirReceta(idReceta);
 
@@ -381,11 +381,12 @@ class RecetaServiceImplTest {
         UUID idConsulta = UUID.randomUUID();
 
         RecetaMedicaModel receta = recetaCompleta(idReceta, idConsulta, Collections.emptyList());
-        when(recetaRepository.findFullById(idReceta)).thenReturn(Optional.of(receta));
+        when(recetaRepository.findById(idReceta)).thenReturn(Optional.of(receta));
 
         ImprimirRecetaDTO documento = recetaService.imprimirReceta(idReceta);
 
         assertFalse(documento.isTieneReceta());
         assertTrue(documento.getMedicamentos().isEmpty());
     }
+    
 }
