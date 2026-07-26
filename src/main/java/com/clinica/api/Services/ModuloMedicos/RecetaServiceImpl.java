@@ -152,7 +152,7 @@ public class RecetaServiceImpl implements RecetaService {
     @Transactional(readOnly = true)
     public ImprimirRecetaDTO imprimirReceta(java.util.UUID idReceta) {
 
-        RecetaMedicaModel receta = recetaRepository.findFullById(idReceta)
+        RecetaMedicaModel receta = recetaRepository.findById(idReceta)
                 .orElseThrow(() -> new ResourceNotFoundException("La receta indicada no existe en el sistema."));
 
         ConsultaModel consulta = receta.getConsulta();

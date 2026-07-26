@@ -16,7 +16,7 @@ public interface RecetaRepository extends JpaRepository<RecetaMedicaModel, UUID>
     List<RecetaMedicaModel> findByConsulta_IdConsultas(UUID idConsulta);
 
     //se usa para imprimir receta
-    @Query("""
+   /** @Query("""
             SELECT DISTINCT r FROM RecetaMedicaModel r
             LEFT JOIN FETCH r.consulta
             LEFT JOIN FETCH r.estudiante est
@@ -30,5 +30,6 @@ public interface RecetaRepository extends JpaRepository<RecetaMedicaModel, UUID>
             LEFT JOIN FETCH medi.unidad
             WHERE r.idReceta = :idReceta
             """)
-    Optional<RecetaMedicaModel> findFullById(@Param("idReceta") UUID idReceta);
+    */
+    //Optional<RecetaMedicaModel> findFullById(@Param("idReceta") UUID idReceta);
 }
