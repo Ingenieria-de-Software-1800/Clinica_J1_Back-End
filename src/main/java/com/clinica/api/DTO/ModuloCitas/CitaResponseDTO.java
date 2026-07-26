@@ -17,4 +17,5 @@ public class CitaResponseDTO {
     private LocalDate fecha;
     private LocalTime horaInicio;
     private String estado;
+    private String nombreMedico;
 }
