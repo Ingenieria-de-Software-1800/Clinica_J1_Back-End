@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
 import com.clinica.api.Models.ModuloUsuarios.PersonaModel;
 
-
 @Component
 public class SeguimientoMapper {
 
