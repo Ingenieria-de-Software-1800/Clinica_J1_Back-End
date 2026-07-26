@@ -14,31 +14,60 @@ import org.springframework.web.bind.annotation.RestController;
 import com.clinica.api.DTO.ModuloReportes.ReporteTopDiagnosticosDTO;
 import com.clinica.api.Services.ModuloReportes.ReporteDiagnosticosServiceImpl;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/reportes/diagnosticos")
 @RequiredArgsConstructor
+@Tag(name = "Modulo Reportes", description = "API para la generación y exportación de reportes estadísticos para la administración.")
 public class ReporteDiagnosticosController {
 
     private final ReporteDiagnosticosServiceImpl reporteService;
 
     // Endpoint para pintar la gráfica/tabla en el Front-End
+    @Operation(
+        summary = "Top 10 diagnósticos más frecuentes",
+        description = "Retorna los 10 diagnósticos más comunes agrupados por categoría para un semestre y año dados (HU-35).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Reporte generado correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso (solo ADMINISTRADOR)", content = @Content)
+    })
     @PreAuthorize("hasAuthority('ADMINISTRADOR')")
     @GetMapping("/top-frecuentes")
     public ResponseEntity<ReporteTopDiagnosticosDTO> verTopDiagnosticos(
-            @RequestParam int semestre, 
-            @RequestParam int anio) {
+            @Parameter(description = "Semestre a consultar (1 o 2)", required = true) @RequestParam int semestre,
+            @Parameter(description = "Año a consultar", required = true) @RequestParam int anio) {
         
         return ResponseEntity.ok(reporteService.obtenerTopDiagnosticosPorSemestre(semestre, anio));
     }
 
     // Endpoint para exportar y descargar el PDF
+    @Operation(
+        summary = "Exportar Top 10 diagnósticos a PDF",
+        description = "Genera y descarga un PDF con el gráfico y la tabla de los diagnósticos más frecuentes del semestre indicado (HU-35).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "PDF generado correctamente",
+                     content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso (solo ADMINISTRADOR)", content = @Content)
+    })
     @PreAuthorize("hasAuthority('ADMINISTRADOR')")
     @GetMapping("/top-frecuentes/exportar/pdf")
     public ResponseEntity<Resource> descargarPdfTopDiagnosticos(
-            @RequestParam int semestre, 
-            @RequestParam int anio) {
+            @Parameter(description = "Semestre a exportar (1 o 2)", required = true) @RequestParam int semestre,
+            @Parameter(description = "Año a exportar", required = true) @RequestParam int anio) {
         
         byte[] pdfBytes = reporteService.exportarTopDiagnosticosPdf(semestre, anio);
         ByteArrayResource resource = new ByteArrayResource(pdfBytes);

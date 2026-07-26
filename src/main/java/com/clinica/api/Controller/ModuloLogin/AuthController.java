@@ -13,16 +13,33 @@ import com.clinica.api.DTO.ModuloLogin.AuthResponseDTO;
 import com.clinica.api.DTO.ModuloLogin.LoginDTO;
 import com.clinica.api.Services.ModuloLogin.AuthService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Tag(name = "Modulo Autenticación", description = "Login del sistema y emisión de tokens JWT. Endpoints públicos, no requieren token.")
 public class AuthController {
 
     private final AuthService authService;
 
+    @Operation(
+        summary = "Iniciar sesión",
+        description = "Autentica a un usuario con su correo institucional y contraseña, y devuelve un token JWT (válido por 24 horas) junto con su rol.",
+        responses = {
+            @ApiResponse(responseCode = "200", description = "Autenticación exitosa",
+                        content = @Content(mediaType = "application/json", schema = @Schema(implementation = AuthResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciales inválidas", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Cuenta desactivada (soft delete, HU-36)", content = @Content)
+        }
+    )
 @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginDTO dto) {
         try {
