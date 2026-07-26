@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinica.api.DTO.ModuloExpedientes.AlertaSeguimientoResponseDTO;
+import com.clinica.api.DTO.ModuloExpedientes.SeguimientoAtencionResponseDTO;
 import com.clinica.api.Exceptions.ResourceNotFoundException;
 import com.clinica.api.Mappers.ModuloExpedientes.SeguimientoMapper;
 import com.clinica.api.Models.ModuloExpedientes.ConsultaModel;
@@ -85,6 +86,24 @@ public class AlertaSeguimientoServiceImpl implements AlertaSeguimientoService {
         seguimientoAtencionRepository.save(atencion);
     }
  
+    @Override
+    @Transactional(readOnly = true)
+    public List<SeguimientoAtencionResponseDTO> obtenerHistorialAtenciones(String correoMedico) {
+
+        MedicoModel medico = obtenerMedicoAutenticado(correoMedico);
+
+        return seguimientoAtencionRepository
+                .findByMedicoAtendio_IdmedicoOrderByFechaAtencionDesc(medico.getIdmedico())
+                .stream()
+                .map(atencion -> new SeguimientoAtencionResponseDTO(
+                        atencion.getIdAtencion(),
+                        atencion.getConsultaOrigen().getIdConsultas(),
+                        seguimientoMapper.obtenerNombrePaciente(atencion.getConsultaOrigen()),
+                        atencion.getFechaAtencion(),
+                        atencion.getObservacion()))
+                .collect(Collectors.toList());
+    }
+
     // ¿El paciente ya registró una cita de seguimiento válida (no cancelada) a
     // partir de esta consulta? Si una cita de seguimiento se cancela, deja de
     // contar y la alerta reaparece (cierra el vacío de HU-19).

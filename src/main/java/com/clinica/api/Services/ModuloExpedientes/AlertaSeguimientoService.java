@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.clinica.api.DTO.ModuloExpedientes.AlertaSeguimientoResponseDTO;
+import com.clinica.api.DTO.ModuloExpedientes.SeguimientoAtencionResponseDTO;
 
 public interface AlertaSeguimientoService {
 
@@ -11,5 +12,6 @@ public interface AlertaSeguimientoService {
 
     void marcarAlertaComoAtendida(UUID idConsultaOrigen, String correoMedico,String observacion);
 
+    List<SeguimientoAtencionResponseDTO> obtenerHistorialAtenciones(String correoMedico);
 
 }

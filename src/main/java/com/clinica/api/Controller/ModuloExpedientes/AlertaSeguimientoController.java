@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.clinica.api.DTO.ModuloExpedientes.AlertaSeguimientoResponseDTO;
 import com.clinica.api.DTO.ModuloExpedientes.AtenderAlertaRequestDTO;
+import com.clinica.api.DTO.ModuloExpedientes.SeguimientoAtencionResponseDTO;
 import com.clinica.api.Services.ModuloExpedientes.AlertaSeguimientoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -88,6 +89,25 @@ public class AlertaSeguimientoController {
                 "mensaje", "Alerta marcada como atendida correctamente.",
                 "idConsultaOrigen", idConsultaOrigen
                 )
+        );
+    }
+
+    // HISTORIAL: alertas que este médico ya marcó como atendidas, con su observación.
+    @Operation(
+        summary = "Historial de alertas atendidas",
+        description = "Devuelve las alertas de seguimiento que el médico autenticado ya marcó como atendidas, con la observación registrada en cada caso, ordenadas de la más reciente a la más antigua.",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Historial obtenido correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso (solo MEDICO)", content = @Content)
+    })
+    @PreAuthorize("hasAuthority('MEDICO')")
+    @GetMapping("/historial")
+    public ResponseEntity<List<SeguimientoAtencionResponseDTO>> obtenerHistorial(Principal principal) {
+        return ResponseEntity.ok(
+                alertaSeguimientoService.obtenerHistorialAtenciones(principal.getName())
         );
     }
 }
