@@ -41,4 +41,3 @@ jobs:
           containerAppName: backend-clinica
           resourceGroup: RecursosUnah_v3
           imageToBuild: clinicaback.azurecr.io/backend-clinica:${{ github.sha }}
-          environmentVariables: JWT_SECRET=${{ secrets.JWT_SECRET }} JWT_EXPIRATION=86400000 DB_URL=${{ secrets.DB_URL }} DB_USERNAME=${{ secrets.DB_USERNAME }} DB_PASSWORD=${{ secrets.DB_PASSWORD }} SPRING_PROFILES_ACTIVE=prod API_TITLE=${{ secrets.API_TITLE }} API_VERSION=${{ secrets.API_VERSION }} API_DESCRIPTION=${{ secrets.API_DESCRIPTION }} API_CONTACT_NAME=${{ secrets.API_CONTACT_NAME }} API_CONTACT_EMAIL=${{ secrets.API_CONTACT_EMAIL }} SERVER_DEV_URL=${{ secrets.SERVER_DEV_URL }} SERVER_PROD_URL=${{ secrets.SERVER_PROD_URL }}
