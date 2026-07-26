@@ -49,6 +49,7 @@ public class RecetaServiceImpl implements RecetaService {
     public RecetaResponseDTO crearReceta(UUID idConsulta, RecetaDTO dto, String correoMedico) {
 
         ConsultaModel consulta = obtenerConsulta(idConsulta);
+        validarSinRecetaPrevia(idConsulta);
         MedicoModel medico = obtenerMedico(correoMedico);
         EstudiantesModel estudiante = obtenerEstudianteDeLaConsulta(consulta);
 
@@ -70,6 +71,14 @@ public class RecetaServiceImpl implements RecetaService {
         }
 
         return construirRespuesta(receta, medicamentosReceta);
+    }
+
+    // Evita que una misma consulta termine con más de una receta (lo que dejaba a
+    // imprimirRecetaPorConsulta() eligiendo "la primera que encuentre" sin orden garantizado).
+    private void validarSinRecetaPrevia(UUID idConsulta) {
+        if (!recetaRepository.findByConsulta_IdConsultas(idConsulta).isEmpty()) {
+            throw new IllegalStateException("Ya existe una receta registrada para esta consulta.");
+        }
     }
 
     private ConsultaModel obtenerConsulta(UUID idConsulta) {
@@ -103,11 +112,16 @@ public class RecetaServiceImpl implements RecetaService {
      * lote físico-, así que esos campos quedan en null aquí.
      */
     private RecetaResponseDTO.MedicamentoRecetaDTO registrarDetalle(RecetaMedicaModel receta, MedicamentoDTO medicamentoDTO) {
-        MedicamentoModel medicamento = new MedicamentoModel();
-        medicamento.setNombre(medicamentoDTO.getNombre());
-        medicamento.setUnidad(null);
-        medicamento.setFechaVencimiento(null);
-        medicamento = medicamentoRepository.save(medicamento);
+        // Si el medicamento ya existe en el catálogo (por nombre) lo reutilizamos en vez de
+        // insertar una fila nueva cada vez que un médico lo receta.
+        MedicamentoModel medicamento = medicamentoRepository.findByNombreIgnoreCase(medicamentoDTO.getNombre())
+                .orElseGet(() -> {
+                    MedicamentoModel nuevo = new MedicamentoModel();
+                    nuevo.setNombre(medicamentoDTO.getNombre());
+                    nuevo.setUnidad(null);
+                    nuevo.setFechaVencimiento(null);
+                    return medicamentoRepository.save(nuevo);
+                });
 
         MedicamentoRecetaModel medicamentoReceta = new MedicamentoRecetaModel();
         medicamentoReceta.setReceta(receta);
@@ -138,7 +152,7 @@ public class RecetaServiceImpl implements RecetaService {
     @Transactional(readOnly = true)
     public ImprimirRecetaDTO imprimirReceta(java.util.UUID idReceta) {
 
-        RecetaMedicaModel receta = recetaRepository.findById(idReceta)
+        RecetaMedicaModel receta = recetaRepository.findFullById(idReceta)
                 .orElseThrow(() -> new ResourceNotFoundException("La receta indicada no existe en el sistema."));
 
         ConsultaModel consulta = receta.getConsulta();
