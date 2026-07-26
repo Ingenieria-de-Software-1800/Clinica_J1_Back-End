@@ -96,7 +96,8 @@ public class CitaServiceImpl implements CitaService {
                 cita.getHorafin(),
                 nombreCompleto,
                 cita.getEstudiante().getNoCuenta(),
-                cita.getEstadoCita().getEstado()
+                cita.getEstadoCita().getEstado(),
+                Boolean.TRUE.equals(cita.getEsSeguimiento())
             );
         }).toList();
     }
@@ -146,8 +147,8 @@ public class CitaServiceImpl implements CitaService {
                 .findByEstudiante_IdestudianteAndFechaGreaterThanEqualOrderByFechaAscHorainicioAsc(
                         idEstudiante, LocalDate.now());
 
-        // 4. Transformamos a DTO. Además de los 4 campos originales (id, fecha, hora
-        //    de inicio y estado), agregamos el nombre del médico.
+        // 4. Transformamos a DTO (solo los 4 campos que pide el criterio de aceptación:
+        //    id, fecha, hora de inicio y estado), controlando estrictamente valores nulos.
         return citas.stream()
                 .map(cita -> new CitaResponseDTO(
                         cita.getIdcita(),
