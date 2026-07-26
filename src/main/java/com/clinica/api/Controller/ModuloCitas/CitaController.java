@@ -23,6 +23,12 @@ import com.clinica.api.DTO.ModuloMedicos.AgendaDiariaDTO;
 import com.clinica.api.Models.ModuloCitas.CitaModel;
 import com.clinica.api.Services.ModuloCitas.CitaService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +41,16 @@ public class CitaController {
 
     private final CitaService citaService;
 
+    @Operation(
+        summary = "Agendar una nueva cita",
+        description = "Crea una cita para un estudiante con un médico disponible. Verifica que el horario no choque con otra cita ya agendada (HU-37).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Cita agendada con éxito"),
+        @ApiResponse(responseCode = "400", description = "Datos inválidos o el horario ya no está disponible", content = @Content),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content)
+    })
     @PostMapping("/agendar")
     public ResponseEntity<Map<String, Object>> agendarCita(@Valid @RequestBody CitaDTO dto) {
 
@@ -49,9 +65,19 @@ public class CitaController {
         );
     }
 
+    @Operation(
+        summary = "Obtener agenda diaria de un médico",
+        description = "Devuelve la lista de citas programadas de un médico para una fecha dada (por defecto, hoy) (HU-06).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Agenda obtenida correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content)
+    })
     @GetMapping("/medico/{idMedico}/agenda")
     public ResponseEntity<List<AgendaDiariaDTO>> obtenerAgendaDelMedico(
-            @PathVariable UUID idMedico,
+            @Parameter(description = "ID del médico") @PathVariable UUID idMedico,
+            @Parameter(description = "Fecha a consultar (por defecto, la fecha actual)")
             @RequestParam(required = false) LocalDate fecha) {
         
         LocalDate fechaConsulta = (fecha != null) ? fecha : LocalDate.now();
@@ -60,9 +86,20 @@ public class CitaController {
         return ResponseEntity.ok(agenda);
     }
 
+    @Operation(
+        summary = "Cancelar una cita",
+        description = "Cancela una cita existente indicando el motivo. El horario queda liberado inmediatamente (HU-10).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Cita cancelada con éxito"),
+        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content)
+    })
     @PatchMapping("/{idCita}/cancelar")
     public ResponseEntity<Map<String, Object>> cancelarCita(
-            @PathVariable UUID idCita, 
+            @Parameter(description = "ID de la cita a cancelar") @PathVariable UUID idCita,
             @Valid @RequestBody CancelarCitaDTO dto) { 
             
         CitaModel citaCancelada = citaService.cancelarCita(idCita, dto);
@@ -79,8 +116,19 @@ public class CitaController {
 
     
 
+    @Operation(
+        summary = "Listar citas de un estudiante",
+        description = "Retorna las citas asociadas a un expediente de estudiante (pantalla \"Mis Citas\", HU-37).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Citas obtenidas correctamente"),
+        @ApiResponse(responseCode = "204", description = "El estudiante no tiene citas registradas", content = @Content),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content)
+    })
     @GetMapping("/estudiante/{idExpediente}")
-    public ResponseEntity<List<CitaResponseDTO>> abtenerCitaExpediente (@PathVariable UUID idExpediente) {
+    public ResponseEntity<List<CitaResponseDTO>> abtenerCitaExpediente (
+            @Parameter(description = "ID del expediente del estudiante") @PathVariable UUID idExpediente) {
         List<CitaResponseDTO> citas = citaService.obtenerCitasPorExpediente(idExpediente);
         
         if (citas.isEmpty()) {
