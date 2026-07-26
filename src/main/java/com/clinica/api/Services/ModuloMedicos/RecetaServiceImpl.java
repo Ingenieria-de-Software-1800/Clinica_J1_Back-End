@@ -248,4 +248,5 @@ public class RecetaServiceImpl implements RecetaService {
             registrarDetalle(receta, medicamentoDTO);
         }
     }
+    
 }

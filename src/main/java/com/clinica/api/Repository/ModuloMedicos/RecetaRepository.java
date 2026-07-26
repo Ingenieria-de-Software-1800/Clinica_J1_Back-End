@@ -12,6 +12,7 @@ import com.clinica.api.Models.ModuloMedicos.RecetaMedicaModel;
 
 public interface RecetaRepository extends JpaRepository<RecetaMedicaModel, UUID> {
 
+    
 //Lista
     List<RecetaMedicaModel> findByConsulta_IdConsultas(UUID idConsulta);
 

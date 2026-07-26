@@ -388,4 +388,5 @@ class RecetaServiceImplTest {
         assertFalse(documento.isTieneReceta());
         assertTrue(documento.getMedicamentos().isEmpty());
     }
+    
 }
