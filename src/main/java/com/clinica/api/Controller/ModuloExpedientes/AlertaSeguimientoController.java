@@ -18,6 +18,13 @@ import com.clinica.api.DTO.ModuloExpedientes.AlertaSeguimientoResponseDTO;
 import com.clinica.api.DTO.ModuloExpedientes.AtenderAlertaRequestDTO;
 import com.clinica.api.Services.ModuloExpedientes.AlertaSeguimientoService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -29,11 +36,22 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/seguimientos/alertas")
 @RequiredArgsConstructor
+@Tag(name = "Modulo Seguimientos", description = "Alertas de pacientes atrasados y bandeja de seguimientos pendientes (HU-19, HU-30).")
 public class AlertaSeguimientoController {
 
     private final AlertaSeguimientoService alertaSeguimientoService;
 
     // PANEL DEL MÉDICO: alertas activas de SUS pacientes (según el token).
+    @Operation(
+        summary = "Obtener mis alertas de seguimiento",
+        description = "Devuelve las alertas activas de pacientes atrasados del médico autenticado (según el token JWT) (HU-30).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Alertas obtenidas correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso (solo MEDICO)", content = @Content)
+    })
     @PreAuthorize("hasAuthority('MEDICO')")
     @GetMapping
     public ResponseEntity<List<AlertaSeguimientoResponseDTO>> obtenerMisAlertas(Principal principal) {
@@ -44,10 +62,22 @@ public class AlertaSeguimientoController {
 
     // MARCAR COMO ATENDIDA: registra la atención (no borra el histórico del seguimiento).
     // El cuerpo es opcional; permite adjuntar una observación de la gestión.
+    @Operation(
+        summary = "Marcar alerta como atendida",
+        description = "Registra que el médico ya gestionó el atraso del paciente, ocultando la alerta de su panel sin borrar el historial (HU-30).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Alerta marcada como atendida correctamente"),
+        @ApiResponse(responseCode = "401", description = "No autorizado", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Rol sin permiso (solo MEDICO)", content = @Content),
+        @ApiResponse(responseCode = "404", description = "Alerta/consulta de origen no encontrada", content = @Content)
+    })
     @PreAuthorize("hasAuthority('MEDICO')")
     @PatchMapping("/{idConsultaOrigen}/atender")
-    public ResponseEntity<Map<String, Object>> marcarComoAtendida(@PathVariable UUID idConsultaOrigen,
-        @Valid @RequestBody(required = false) AtenderAlertaRequestDTO body,Principal principal) {
+    public ResponseEntity<Map<String, Object>> marcarComoAtendida(
+        @Parameter(description = "ID de la consulta que originó el seguimiento") @PathVariable UUID idConsultaOrigen,
+        @Valid @RequestBody(required = false) AtenderAlertaRequestDTO body, Principal principal) {
 
         String observacion = (body != null) ? body.getObservacion() : null;
 
