@@ -25,7 +25,7 @@ public class CorsConfig {
             "https://clinica-j1-front-end.pages.dev",
             "https://frontend-clinica.calmfield-682bb0dc.southcentralus.azurecontainerapps.io",
             "http://localhost:4321",
-            "http://localhost:5173"
+            "http://localhost:4200"
         ));
 
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
